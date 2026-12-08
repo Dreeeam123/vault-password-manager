@@ -3,6 +3,13 @@ pmOnFail: ignore
 minimumReleaseAgeExclude:
   - '@next/*'
   - next
+  - minimatch@11.0.11
 
 allowBuilds:
   esbuild: true
+
+# Security fixes for build-tool dependencies (same major version, no API change).
+overrides:
+  cross-spawn@7: ^7.1.2
+  minimatch@11: ^11.0.11
+  tar@7: ^7.5.24

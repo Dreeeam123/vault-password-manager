@@ -11,8 +11,8 @@ import { LOOK_BOOT_SCRIPT } from '@/lib/look'
 import { contentSecurityPolicy } from '@/lib/csp'
 
 export const metadata: Metadata = {
-  title: 'Vault — Your passwords. Yours alone.',
-  description: 'A private, offline-first password manager. Encrypted on your device. No cloud, no accounts, no tracking.',
+  title: 'VAULT – Password Manager',
+  description: 'A local password manager. Logins are encrypted on your device. No account, no server, no tracking.',
   applicationName: 'Vault',
   manifest: '/manifest.webmanifest',
   icons: { icon: '/vault-app-icon.png', apple: '/vault-app-icon.png' },

@@ -38,13 +38,13 @@ export function AuthScreen({ vault, onImport }: { vault: VaultController; onImpo
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fingerprint])
   return <motion.div initial={{ opacity: .35, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .18, ease: [.2, .7, .3, 1] }} className="flex flex-col gap-8 lg:gap-10">
-    <div className="flex flex-col gap-3"><div className="flex items-center gap-2 text-sm text-primary"><span className="size-1.5 rounded-full bg-primary" />YOUR PRIVATE CORNER OF THE INTERNET</div>
-      <h1 className="text-balance text-4xl font-semibold leading-[1.15] tracking-[-0.055em] lg:text-5xl">Your passwords.<br /><span className="text-muted-foreground">Yours alone.</span></h1>
-      <p className="max-w-lg text-pretty text-base leading-relaxed text-muted-foreground">A safer home for your digital life. No cloud, no accounts,<br className="hidden md:block" /> no one looking over your shoulder.</p>
+    <div className="flex flex-col gap-3"><div className="flex items-center gap-2 text-sm text-primary"><span className="size-1.5 rounded-full bg-primary" />{returning ? 'VAULT IS LOCKED' : 'NEW VAULT'}</div>
+      <h1 className="text-balance text-4xl font-semibold leading-[1.15] tracking-[-0.055em] lg:text-5xl">{returning ? 'Unlock VAULT' : 'Set up VAULT'}</h1>
+      <p className="max-w-lg text-pretty text-base leading-relaxed text-muted-foreground">A password manager that stores your logins encrypted on this device. No account and no VAULT server.</p>
     </div>
     <div className="grid overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-[1fr_0.88fr]">
       <section className="p-6 sm:p-8 lg:p-9">
-        <div className="flex flex-col gap-2"><div className="mb-2 flex size-11 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary"><KeyRound className="size-5" /></div><h2 className="text-2xl font-semibold tracking-tight">{returning ? 'Welcome back.' : 'Make yourself secure.'}</h2><p className="text-sm leading-relaxed text-muted-foreground">{returning ? 'Your vault is locked. Only you hold the key.' : 'One master password. Everything else, protected.'}</p></div>
+        <div className="flex flex-col gap-2"><div className="mb-2 flex size-11 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary"><KeyRound className="size-5" /></div><h2 className="text-2xl font-semibold tracking-tight">{returning ? 'Enter your master password' : 'Choose a master password'}</h2><p className="text-sm leading-relaxed text-muted-foreground">{returning ? 'It decrypts the logins stored on this device.' : 'It encrypts all your logins. Use at least 12 characters.'}</p></div>
         <form className="mt-7 flex flex-col gap-5" onSubmit={async event => {
           event.preventDefault(); setError('')
           if (!returning && password !== confirm) { setError('Your passwords do not match.'); return }
