@@ -1,0 +1,179 @@
+'use client'
+
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Copy, History, LockKeyhole, PencilLine, RefreshCw, RotateCcw, ScanQrCode, Star, Trash2, TriangleAlert } from 'lucide-react'
+import { toast } from 'sonner'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Switch } from '@/components/ui/switch'
+import { CountdownRing, useTotp } from './totp'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { CopyButton } from './copy-button'
+import { Textarea } from '@/components/ui/textarea'
+import { PasswordInput, StrengthMeter } from './password-input'
+import { ServicePicker } from './service-picker'
+import { VaultSelect } from './vault-select'
+import { TagInput } from './tag-input'
+import { generatePassword } from '@/lib/generator'
+import { copySecret } from '@/lib/clipboard'
+import { hapticTrash } from '@/lib/native'
+import { allTags, CATEGORIES, entrySchema, messageOf, normalizeUrl, withPasswordHistory, type Entry } from '@/lib/types'
+import { TRASH_DAYS } from '@/lib/trash'
+import { parseTotp } from '@/lib/totp'
+import { qrProblem, readQrImage } from '@/lib/qr'
+import type { VaultController } from '@/hooks/use-vault'
+
+const FIELD_LABELS = { title: 'Title', username: 'Username', password: 'Password', url: 'Website', notes: 'Notes', category: 'Category', icon: 'Icon', tags: 'Tags', favorite: 'Favorite', totp: '2FA setup key' } as const
+
+function changedFields(before: Entry | undefined, after: Entry) {
+  if (!before) return []
+  return (Object.keys(FIELD_LABELS) as (keyof typeof FIELD_LABELS)[]).filter(key => JSON.stringify(before[key] ?? null) !== JSON.stringify(after[key] ?? null)).map(key => FIELD_LABELS[key])
+}
+
+/** A service to start a new login from: its name, website and icon. */
+export type Preset = { title: string; url: string; icon: string }
+
+export function EntryDialog({ entry, onClose, vault, initialPassword = '', preset }: { entry?: Entry; onClose: () => void; vault: VaultController; initialPassword?: string; preset?: Preset }) {
+  const [form, setForm] = useState<Entry>(() => entry ?? { id: crypto.randomUUID(), title: preset?.title ?? '', username: '', password: initialPassword, url: preset?.url ?? '', icon: preset?.icon, notes: '', category: 'Personal' as const, tags: [], favorite: false, createdAt: new Date().toISOString(), modifiedAt: new Date().toISOString(), passwordChangedAt: new Date().toISOString() })
+  const [error, setError] = useState('')
+  const existingTags = useMemo(() => allTags(vault.data?.entries ?? []), [vault.data?.entries])
+  // An existing password stays read-only until the user explicitly chooses to change it.
+  const [passwordLocked, setPasswordLocked] = useState(Boolean(entry?.password))
+  const [confirmEmpty, setConfirmEmpty] = useState(false)
+  const timeout = vault.data?.settings.clipboardTimeout
+  const changes = changedFields(entry, form)
+  const unchanged = Boolean(entry) && changes.length === 0
+  const passwordChanged = Boolean(entry) && form.password !== entry?.password
+  const history = entry?.passwordHistory ?? []
+  function patch<K extends keyof Entry>(key: K, value: Entry[K]) { setForm(current => ({ ...current, [key]: value })) }
+  function setPassword(password: string) { patch('password', password); setConfirmEmpty(false) }
+  function restorePassword() { if (entry) { setPassword(entry.password); setPasswordLocked(Boolean(entry.password)) } }
+  function unlockPassword() { setPasswordLocked(false); requestAnimationFrame(() => document.getElementById('entry-password')?.focus()) }
+  async function moveToTrash() {
+    if (!entry) return
+    try {
+      await vault.deleteEntry(entry.id)
+      void hapticTrash()
+      toast.success(`Moved to trash. Recoverable for ${TRASH_DAYS} days.`, { action: { label: 'Undo', onClick: () => { vault.restoreEntry(entry.id).then(() => toast.success('Login restored.'), error => toast.error(messageOf(error))) } } })
+      onClose()
+    } catch (error) { setError(messageOf(error)) }
+  }
+
+  const totpValid = Boolean(form.totp?.trim() && parseTotp(form.totp))
+  const [scanning, setScanning] = useState(false)
+  const scanHold = useRef<(() => void) | null>(null)
+  const releaseScan = () => { scanHold.current?.(); scanHold.current = null }
+  useEffect(() => releaseScan, [])
+  async function scan(image: Blob) {
+    setScanning(true); setError('')
+    try {
+      const text = await readQrImage(image)
+      if (!text) { setError('No QR code found in that image. Try a sharper screenshot, or copy the setup key instead.'); return }
+      const problem = qrProblem(text) ?? (parseTotp(text) ? null : 'That QR code holds no valid 2FA key.')
+      if (problem) { setError(problem); return }
+      // otpauth://totp/Issuer:account?issuer=Issuer — fill name and username only where still empty.
+      const url = new URL(text)
+      const label = decodeURIComponent(url.pathname.replace(/^\/+/, ''))
+      const issuer = (url.searchParams.get('issuer') ?? label.split(':')[0] ?? '').trim().slice(0, 200)
+      const account = (label.includes(':') ? label.slice(label.indexOf(':') + 1) : label).trim().slice(0, 1000)
+      setForm(current => ({ ...current, totp: text, title: current.title.trim() ? current.title : issuer, username: current.username.trim() ? current.username : account }))
+      toast.success('2FA key added from the QR code. Check that the code matches the website.')
+    } catch (error) { setError(messageOf(error)) } finally { setScanning(false) }
+  }
+  const row = 'form-row flex flex-col gap-1 px-4 py-3'
+  const label = 'text-xs font-medium text-muted-foreground'
+  return <Dialog open onOpenChange={value => { if (!value && !vault.busy) onClose() }}><DialogContent className="entry-editor flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl" showCloseButton={false}>
+    <form className="flex min-h-0 flex-1 flex-col" onSubmit={async event => {
+      event.preventDefault(); setError('')
+      if (entry?.password && !form.password && !confirmEmpty) { setConfirmEmpty(true); return }
+      const now = new Date().toISOString()
+      const totp = form.totp?.trim() || undefined
+      if (totp && !parseTotp(totp)) { setError('That 2FA setup key is not valid. Copy the key shown next to the QR code: letters A–Z and digits 2–7.'); return }
+      const result = entrySchema.safeParse({ ...form, totp, url: normalizeUrl(form.url), title: form.title.trim(), tags: [...new Set(form.tags.map(tag => tag.trim()).filter(Boolean))], modifiedAt: now, passwordChangedAt: entry && entry.password === form.password ? entry.passwordChangedAt : now })
+      if (!result.success) { setError(result.error.issues[0].message); return }
+      try {
+        await vault.saveEntry(withPasswordHistory(entry, result.data, now))
+        if (entry) toast.success('Changes encrypted and saved.', { action: { label: 'Undo', onClick: () => { vault.saveEntry(entry).then(() => toast.success('Change undone.'), error => toast.error(messageOf(error))) } } })
+        else toast.success('Login added to your vault.')
+        onClose()
+      } catch (error) { setError(messageOf(error)) }
+    }}>
+      <header className="flex items-center gap-2 border-b border-border px-4 py-3">
+        <Button type="button" variant="ghost" className="rounded-full" onClick={onClose} disabled={vault.busy}>Cancel</Button>
+        <div className="min-w-0 flex-1 text-center"><DialogTitle className="text-base">{entry ? 'Edit login' : 'New login'}</DialogTitle><DialogDescription className="sr-only">{entry ? 'The password stays locked until you choose to change it. Changes are encrypted on save.' : 'Saved encrypted on this device.'}</DialogDescription></div>
+        <Button type="submit" className="rounded-full px-5" disabled={vault.busy || unchanged}>{vault.busy ? 'Saving…' : 'Save'}</Button>
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pb-5 pt-5 sm:px-6">
+        <div className="flex items-center gap-4">
+          <ServicePicker compact entry={form} selected={form.icon} category={form.category} disabled={vault.busy} onSelect={icon => setForm(current => ({ ...current, icon: icon?.slug, title: current.title || icon?.title || '' }))} />
+          <div className="min-w-0 flex-1"><label htmlFor="entry-title" className="sr-only">Title</label><input id="entry-title" className="w-full bg-transparent text-2xl font-semibold tracking-[-0.03em] outline-none placeholder:text-muted-foreground/60" placeholder="Name, e.g. GitHub" value={form.title} onChange={event => patch('title', event.target.value)} maxLength={200} required autoFocus={!entry} autoComplete="off" /><p className="text-sm text-muted-foreground">{entry ? 'Tap the icon to change it' : 'Tap the icon to pick a service'}</p></div>
+        </div>
+
+        <section aria-label="Sign-in details" className="form-card">
+          <div className={row}><label htmlFor="entry-username" className={label}>Username or email</label><div className="flex items-center gap-1"><Input id="entry-username" placeholder="you@example.com" value={form.username} onChange={event => patch('username', event.target.value)} maxLength={1000} autoComplete="off" spellCheck={false} /><CopyButton compact value={form.username} label="username or email" timeout={timeout} /></div></div>
+          <div className={row}>
+            <div className="flex items-center justify-between"><label htmlFor="entry-password" className={label}>Password</label>
+              <div className="-my-1 flex items-center gap-0.5">
+                {passwordLocked
+                  ? <Button type="button" variant="ghost" size="sm" className="h-7 rounded-full text-primary" onClick={unlockPassword}><PencilLine data-icon="inline-start" />Change</Button>
+                  : <Button type="button" variant="ghost" size="sm" className="h-7 rounded-full text-primary" onClick={() => setPassword(generatePassword())}><RefreshCw data-icon="inline-start" />Generate</Button>}
+                <Button type="button" variant="ghost" size="icon-sm" disabled={!form.password} aria-label="Copy password" onClick={() => void copySecret(form.password, timeout)}><Copy /></Button>
+              </div>
+            </div>
+            <PasswordInput id="entry-password" placeholder="Enter or generate one" value={form.password} readOnly={passwordLocked} aria-describedby={passwordLocked ? 'entry-password-locked' : undefined} onChange={event => setPassword(event.target.value)} maxLength={4096} autoComplete="off" className="font-mono" />
+            {passwordLocked
+              ? <span id="entry-password-locked" className="flex items-center gap-1.5 text-xs text-muted-foreground"><LockKeyhole className="size-3.5" aria-hidden="true" />Locked so it can&apos;t change by accident</span>
+              : <div className="pt-1"><StrengthMeter password={form.password} /></div>}
+            {!passwordLocked && passwordChanged && entry && <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-secondary/60 px-3 py-2 text-sm" aria-live="polite"><span>{form.password ? 'The old password stays in the history.' : 'The password is empty.'}</span><Button type="button" variant="ghost" size="sm" onClick={restorePassword}><RotateCcw data-icon="inline-start" />Undo</Button></div>}
+          </div>
+          <div className={row}><label htmlFor="entry-url" className={label}>Website</label><Input id="entry-url" type="text" inputMode="url" placeholder="github.com" value={form.url} onChange={event => patch('url', event.target.value)} maxLength={2000} autoComplete="off" /></div>
+        </section>
+
+        <section aria-label="Two-factor sign-in" className="form-card">
+          <div className={row}>
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="entry-totp" className={label}>2FA setup key</label>
+              <label className="-my-1 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-foreground hover:bg-secondary focus-within:ring-2 focus-within:ring-primary">
+                <ScanQrCode className="size-3.5" aria-hidden="true" />{scanning ? 'Reading…' : 'Scan QR image'}
+                <input type="file" accept="image/*" className="sr-only" disabled={scanning} onClick={event => { event.currentTarget.value = ''; releaseScan(); scanHold.current = vault.pauseLock(); event.currentTarget.addEventListener('cancel', releaseScan, { once: true }) }} onChange={event => { releaseScan(); const file = event.target.files?.[0]; if (file) void scan(file) }} />
+              </label>
+            </div>
+            <Input id="entry-totp" placeholder="Paste the key, or a screenshot of the QR code" value={form.totp ?? ''} onChange={event => patch('totp', event.target.value)} onPaste={event => { const file = [...event.clipboardData.files].find(item => item.type.startsWith('image/')); if (file) { event.preventDefault(); void scan(file) } }} maxLength={2000} autoComplete="off" spellCheck={false} className="font-mono" />
+            {form.totp?.trim() ? totpValid ? <TotpPreview setupKey={form.totp} /> : <span className="text-xs text-destructive">Not a setup key yet. It uses letters A–Z and digits 2–7.</span>
+              : <span className="text-xs leading-relaxed text-muted-foreground">Optional. Vault then shows the 6-digit codes, so you need no extra authenticator app.</span>}
+          </div>
+        </section>
+
+        <section aria-label="Organize" className="form-card">
+          <div className="form-row flex items-center gap-3 px-4 py-2.5"><label htmlFor="entry-category" className="flex-1 text-sm">Category</label><VaultSelect id="entry-category" label="Category" className="w-auto border-0 bg-transparent shadow-none" value={form.category} disabled={vault.busy} onChange={value => patch('category', value as Entry['category'])} options={CATEGORIES.filter((category, index) => index < 6 || category === form.category).map(category => ({ value: category, label: category }))} /></div>
+          <label className="form-row flex cursor-pointer items-center gap-3 px-4 py-3"><Star className="size-4 text-muted-foreground" fill={form.favorite ? 'currentColor' : 'none'} /><span className="flex-1 text-sm">Pin to the top</span><Switch checked={form.favorite} onCheckedChange={value => patch('favorite', value)} /></label>
+          <div className={row}><label htmlFor="entry-tags" className={label}>Tags</label><TagInput id="entry-tags" value={form.tags} suggestions={existingTags} disabled={vault.busy} onChange={tags => patch('tags', tags)} /></div>
+        </section>
+
+        <section aria-label="Notes" className="form-card"><div className={row}><label htmlFor="entry-notes" className={label}>Notes</label><Textarea id="entry-notes" placeholder="Security questions, recovery codes, anything else" value={form.notes} onChange={event => patch('notes', event.target.value)} maxLength={20000} rows={3} /></div></section>
+
+        {history.length > 0 && <details className="form-card px-4 py-3"><summary className="cursor-pointer text-sm font-medium"><History className="mr-2 inline size-4 align-text-bottom" aria-hidden="true" />Password history ({history.length})</summary>
+          <ul className="flex flex-col gap-3 pt-4">{history.map((item, index) => <li key={`${item.replacedAt}-${index}`} className="flex items-center justify-between gap-2 text-sm">
+            <span className="flex flex-col"><span aria-hidden="true">{'••••••••••'}</span><span className="text-muted-foreground">Replaced {new Date(item.replacedAt).toLocaleString()}</span></span>
+            <span className="flex items-center gap-1"><CopyButton compact password value={item.password} label="old password" timeout={timeout} /><Button type="button" variant="ghost" size="sm" disabled={item.password === form.password} onClick={() => { setPassword(item.password); setPasswordLocked(false) }}>Use again</Button></span>
+          </li>)}</ul>
+        </details>}
+
+        {error && <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm">{error}</p>}
+        {confirmEmpty && entry && <div role="alert" className="rounded-2xl border border-destructive/50 p-4"><p className="mb-3 flex items-start gap-2 text-sm"><TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />You removed the password of this login. Save it without a password?</p><div className="flex flex-wrap gap-2"><Button type="button" onClick={restorePassword}>Restore password</Button><Button type="submit" variant="destructive" disabled={vault.busy}>Save without password</Button></div></div>}
+
+        {entry && <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <p className="text-xs leading-relaxed text-muted-foreground" aria-live="polite">{unchanged ? `Created ${new Date(entry.createdAt).toLocaleDateString()} · changed ${new Date(entry.modifiedAt).toLocaleDateString()}` : <>Will save: <span className="font-medium text-foreground">{changes.join(', ')}</span></>}</p>
+          <Button type="button" variant="ghost" className="rounded-full text-destructive hover:text-destructive" disabled={vault.busy} onClick={moveToTrash}><Trash2 data-icon="inline-start" />Move to trash</Button>
+        </div>}
+      </div>
+    </form>
+  </DialogContent></Dialog>
+}
+
+function TotpPreview({ setupKey }: { setupKey: string }) {
+  const totp = useTotp(setupKey)
+  if (!totp) return null
+  return <div className="mt-1 flex items-center gap-3 rounded-xl bg-secondary/60 px-3 py-2"><span className="font-mono text-xl tracking-[.12em]">{totp.grouped}</span><span className="flex-1 text-xs text-muted-foreground">Works. Compare it with the website.</span><CountdownRing left={totp.left} period={totp.period} size={28} /></div>
+}

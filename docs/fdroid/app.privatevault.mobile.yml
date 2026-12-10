@@ -1,0 +1,40 @@
+# Draft for a merge request to https://gitlab.com/fdroid/fdroiddata (metadata/app.privatevault.mobile.yml).
+# Store texts and screenshots come from fastlane/metadata/android in this repository.
+Categories:
+  - Password & 2FA
+License: GPL-3.0-only
+SourceCode: https://github.com/Dreeeam123/vault-password-manager
+IssueTracker: https://github.com/Dreeeam123/vault-password-manager/issues
+Changelog: https://github.com/Dreeeam123/vault-password-manager/releases
+Donate: https://buymeacoffee.com/amirzafer79
+
+AutoName: Vault
+
+RepoType: git
+Repo: https://github.com/Dreeeam123/vault-password-manager.git
+
+Builds:
+  - versionName: 1.5.0
+    versionCode: 15
+    commit: v1.5.0
+    subdir: android/app
+    sudo:
+      - apt-get update
+      - apt-get install -y -t bookworm-backports nodejs npm
+    init: npm install -g pnpm@12.3.4
+    gradle:
+      - yes
+    prebuild:
+      - cd ../..
+      - pnpm install --frozen-lockfile
+      - pnpm build
+      - npx cap sync android
+    scanignore:
+      - node_modules
+    scandelete:
+      - node_modules
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: 1.5.0
+CurrentVersionCode: 15

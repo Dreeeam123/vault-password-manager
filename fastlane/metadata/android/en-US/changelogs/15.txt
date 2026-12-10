@@ -1,0 +1,8 @@
+2FA codes, a Codes tab and QR image scanning
+Import from Bitwarden, Chrome, Firefox, Apple, 1Password, Proton Pass and more
+PIN unlock and a 24-word recovery phrase
+Optional leak check with Have I Been Pwned
+Guided sync setup and CSV export
+New design with a light mode
+
+Update all devices together: 1.4 cannot open vaults saved by 1.5.

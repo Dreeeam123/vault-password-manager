@@ -1,0 +1,21 @@
+<p>Vault keeps your passwords and 2FA codes encrypted on your phone. No account, no server, no tracking.</p>
+
+<p><b>What it does</b></p>
+<ul>
+<li>Save logins with brand icons for thousands of sites, bundled in the app</li>
+<li>Show 2FA codes next to each login, or all of them in the Codes tab. Add a key by pasting it or by choosing a QR screenshot</li>
+<li>Generate strong passwords or word passphrases</li>
+<li>Find weak, reused and old passwords. Optionally check for leaked ones with Have I Been Pwned</li>
+<li>Import from Bitwarden, Chrome, Firefox, Apple Passwords, 1Password, Proton Pass, KeePassXC and most CSV exports</li>
+<li>Fill passwords in other apps with Android Autofill</li>
+<li>Sync with the Windows app through a folder you already use: Google Drive, OneDrive, Dropbox or Syncthing</li>
+<li>Unlock with a master password, a PIN or your fingerprint, and get back in with a 24-word recovery phrase</li>
+</ul>
+
+<p><b>How it is protected</b></p>
+<p>Your vault is encrypted with AES-256-GCM. The key is locked with your master password through Argon2id. Screenshots are blocked and the clipboard is cleared after copying.</p>
+
+<p><b>Network</b></p>
+<p>Vault only goes online for the optional leak check, which is off until you turn it on. It then sends the first 5 characters of each password's SHA-1 hash to api.pwnedpasswords.com, never the password.</p>
+
+<p>Vault has not had an independent security audit yet. The threat model is in the source repository.</p>
