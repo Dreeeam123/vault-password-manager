@@ -13,6 +13,8 @@ import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { saveExportFile } from '@/lib/backup'
 import { syncAppIcon } from '@/lib/app-icon'
+// The icon-change notice is shown at most once per app start.
+let iconToastShown = false
 import { countUnlock, freshSupport, loadSupport, saveSupport } from '@/lib/support'
 import { forgetSession, loadSession, rememberSession, touchSession } from '@/lib/session'
 import { applySystemBars, hapticError, hapticImpact, hapticSuccess, type HapticLevel } from '@/lib/native'
@@ -210,15 +212,17 @@ export function useVault() {
     void saveLook(look)
   }, [view?.settings.theme, view?.settings.appearance])
   // Runs once on start (from the remembered look, before unlock) and again on every theme change.
+  // Not during setup: trying looks there must not schedule icon switches or show a toast each time.
+  const hasStored = Boolean(stored)
   useEffect(() => {
-    if (!appearance) return
+    if (!appearance || !hasStored) return
     syncAppIcon(appearance as Appearance)
-      .then(scheduled => { if (scheduled) toast.success('Your app icon changes the next time you leave the app. Icons already placed on the home screen need to be added again.', { duration: 8000 }) })
+      .then(scheduled => { if (scheduled && !iconToastShown) { iconToastShown = true; toast.success('Your app icon changes the next time you leave the app. Icons already placed on the home screen need to be added again.', { duration: 8000 }) } })
       .catch((error: unknown) => {
         console.error('[AppIcon] Could not switch the launcher icon', error)
         toast.warning('The app icon could not be changed on this device.')
       })
-  }, [appearance])
+  }, [appearance, hasStored])
 
   // Quiet operations (background appearance saves) never switch the interface to its busy state.
   async function run<T>(operation: (generation: number) => Promise<T>, quiet = false) {
@@ -278,7 +282,6 @@ export function useVault() {
   async function create(secret: string, method: UnlockMethod = 'password', phrase: string | null = null, leakCheck = false, haptics: HapticLevel = 'subtle') {
     return run(async generation => {
       const problem = secretProblem(secret, method); if (problem) throw new Error(problem)
-      if (method === 'pin' && !phrase) throw new Error('A PIN needs a recovery phrase. Write one down first.')
       const key = await createVaultKey(secret, method, phrase), blank = emptyVault()
       const look = setupLook ?? { theme, appearance: (appearance ?? 'mono') as Look['appearance'] }
       const initial = { ...blank, settings: { ...blank.settings, leakCheck, ...look, haptics: haptics !== 'off', hapticStrength: haptics === 'strong' ? 'strong' as const : 'subtle' as const } }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1
+
+- **Setup remembers where you were.** Leaving the app during setup no longer starts it over. Your choices are kept on the device; your password, PIN and recovery phrase never are, so after a full restart you only type the password again.
+- **Recovery phrase later.** You can skip the recovery phrase during setup, with a password or a PIN, and set it up any time in Settings. The vault reminds you until you do.
+- **Smoother setup.** Each step slides in from the side, with a light tick on Continue. Trying looks no longer shows app-icon notices; the icon follows the look you finally pick.
+- **Small fixes.** The recovery reminder says PIN for PIN vaults.
+
 ## 1.5.0
 
 - **2FA codes.** Paste the setup key when you add a login and Vault shows the 6-digit code next to it. The new Codes tab lists every code as a list, cards or a wallet stack, in brand colors or graphite, and can hide codes until you tap.

@@ -26,10 +26,12 @@ import { morph } from '@/lib/morph'
 
 const initialFilters: LoginFilters = { query: '', favorites: false, category: 'all', tag: 'all', sort: 'modified' }
 
-export function VaultView({ vault, onAdd, onEdit, onHealth, onImport, scope = 'all', active = true }: { vault: VaultController; active?: boolean; onImport: () => void; onAdd: (preset?: Preset) => void; onEdit: (entry: Entry) => void; onHealth: () => void; scope?: 'all' | 'favorites' }) {
+export function VaultView({ vault, onAdd, onEdit, onHealth, onSettings, onImport, scope = 'all', active = true }: { vault: VaultController; active?: boolean; onSettings?: () => void; onImport: () => void; onAdd: (preset?: Preset) => void; onEdit: (entry: Entry) => void; onHealth: () => void; scope?: 'all' | 'favorites' }) {
   const [filters, setFilters] = useState<LoginFilters>({ ...initialFilters, favorites: scope === 'favorites' })
   useEffect(() => { setFilters(previous => ({ ...previous, favorites: scope === 'favorites', category: 'all' })); setPage(0) }, [scope])
   const [page, setPage] = useState(0)
+  // "Later" hides the recovery reminder until the app starts again.
+  const [recoveryLater, setRecoveryLater] = useState(() => { try { return sessionStorage.getItem('vault.recoveryLater') === '1' } catch { return false } })
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   // The tab stays mounted in the background: close the full-screen sheet when it is left.
@@ -107,6 +109,12 @@ export function VaultView({ vault, onAdd, onEdit, onHealth, onImport, scope = 'a
             <span data-morph="icon" className="flex self-start"><BrandTile entry={entry} size="sm" /></span><span className="flex min-w-0 flex-col"><span className="truncate text-sm font-medium"><span data-morph="title" className="inline-block max-w-full truncate align-top">{entry.title}</span></span><span className="truncate text-xs text-muted-foreground">{entry.username || entry.category}</span></span>
           </button>)}</div>
         </section>}
+
+        {!filtering && !vault.recoveryEnabled && !recoveryLater && onSettings && <div role="note" className="flex items-center gap-3 rounded-2xl border border-border px-4 py-2.5 text-sm">
+          <span className="flex-1">No recovery phrase yet. Without it, a forgotten {vault.unlockMethod === 'pin' ? 'PIN' : 'password'} means a lost vault.</span>
+          <Button size="sm" className="rounded-full" onClick={onSettings}>Set up</Button>
+          <Button size="icon-sm" variant="ghost" className="rounded-full" aria-label="Remind me later" onClick={() => { setRecoveryLater(true); try { sessionStorage.setItem('vault.recoveryLater', '1') } catch { /* fine */ } }}><X /></Button>
+        </div>}
 
         {!filtering && attention > 0 && <button type="button" onClick={onHealth} className="flex items-center gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--warning)_28%,transparent)] bg-[color-mix(in_srgb,var(--warning)_9%,transparent)] px-4 py-2.5 text-left text-sm transition-colors hover:bg-[color-mix(in_srgb,var(--warning)_14%,transparent)]">
           <span className="size-2 shrink-0 rounded-full bg-[var(--warning)]" /><span className="flex-1">{attention === 1 ? '1 password needs attention' : `${attention} passwords need attention`}</span><span className="font-medium text-[var(--warning)]">Review</span>

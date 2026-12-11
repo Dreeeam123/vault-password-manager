@@ -1,6 +1,6 @@
 {
   "name": "vault-password-manager",
-  "version": "0.1.0",
+  "version": "1.5.1",
   "private": true,
   "license": "GPL-3.0-only",
   "packageManager": "pnpm@12.3.4",

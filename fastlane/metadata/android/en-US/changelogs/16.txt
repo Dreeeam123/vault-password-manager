@@ -1,0 +1,4 @@
+Setup continues where you left off after leaving the app
+Set up the recovery phrase later, with a reminder in the vault
+Choose vibration during setup, no icon notices while trying looks
+Smoother step-by-step setup with slide animations

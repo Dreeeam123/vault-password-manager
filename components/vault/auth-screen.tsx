@@ -23,7 +23,16 @@ import { hapticPreview, hapticTap, isNative, setHapticLevel, type HapticLevel } 
 import { HapticsOffHint } from './haptics-hint'
 import { cn } from '@/lib/utils'
 
-const enter = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: .2, ease: [.2, .7, .3, 1] as const } }
+// Onboarding steps slide in from the side they come from: forward from the right, back from the left.
+let direction = 0
+const enterFrom = () => ({ initial: { opacity: 0, x: direction * 36, y: direction ? 0 : 8 }, animate: { opacity: 1, x: 0, y: 0 }, transition: { duration: direction ? .34 : .2, ease: [.2, 0, 0, 1] as const } })
+// Non-secret onboarding progress, so leaving the app does not start over. Never the password, PIN or phrase.
+const PROGRESS_KEY = 'vault.onboarding'
+type Progress = { step: Step; method: UnlockMethod; haptics: HapticLevel; leakCheck: boolean }
+function loadProgress(): Partial<Progress> {
+  try { return JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? '{}') as Partial<Progress> } catch { return {} }
+}
+const saveProgress = (progress: Progress | null) => { try { if (progress) localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); else localStorage.removeItem(PROGRESS_KEY) } catch { /* private mode */ } }
 
 export function AuthScreen({ vault, onImport }: { vault: VaultController; onImport: () => void }) {
   return <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col">
@@ -42,8 +51,8 @@ function Screen({ top, children, footer, onSubmit, center = false }: { top?: Rea
     {footer && <div className="flex shrink-0 flex-col gap-2 pb-[max(1.25rem,var(--safe-bottom))] pt-3">{footer}</div>}
   </>
   return onSubmit
-    ? <motion.form {...enter} className="flex min-h-0 flex-1 flex-col" onSubmit={event => { event.preventDefault(); onSubmit() }}>{body}</motion.form>
-    : <motion.div {...enter} className="flex min-h-0 flex-1 flex-col">{body}</motion.div>
+    ? <motion.form {...enterFrom()} className="flex min-h-0 flex-1 flex-col" onSubmit={event => { event.preventDefault(); onSubmit() }}>{body}</motion.form>
+    : <motion.div {...enterFrom()} className="flex min-h-0 flex-1 flex-col">{body}</motion.div>
 }
 
 function Mark({ children, small = false }: { children?: ReactNode; small?: boolean }) {
@@ -61,23 +70,31 @@ const HAPTIC_CHOICES: [HapticLevel, string, string][] = [['subtle', 'Subtle', 'A
 const FACTS = [[LockKeyhole, 'Encrypted before anything is saved'], [WifiOff, 'Works offline, nothing is uploaded'], [Check, 'Free and open source']] as const
 
 function Onboarding({ vault, onImport }: { vault: VaultController; onImport: () => void }) {
-  const [step, setStep] = useState<Step>('welcome')
-  const [method, setMethod] = useState<UnlockMethod>('password')
+  const [saved] = useState(loadProgress)
+  // The password, PIN and phrase are never stored, so a restored setup resumes at the secret step at the latest.
+  const [step, setStep] = useState<Step>(() => saved.step && ['phrase', 'check', 'leaks'].includes(saved.step) ? 'secret' : saved.step ?? 'welcome')
+  const [method, setMethod] = useState<UnlockMethod>(saved.method ?? 'password')
   const [secret, setSecret] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [withPhrase, setWithPhrase] = useState(true)
-  const [leakCheck, setLeakCheck] = useState(false)
+  const [leakCheck, setLeakCheck] = useState(saved.leakCheck ?? false)
   const STEPS = useMemo(() => stepsFor(isNative()), [])
-  const [haptics, setHaptics] = useState<HapticLevel>('subtle')
+  const [haptics, setHaptics] = useState<HapticLevel>(saved.haptics ?? 'subtle')
+  useEffect(() => { if (step !== 'welcome') saveProgress({ step, method, haptics, leakCheck }) }, [step, method, haptics, leakCheck])
   const [pinStage, setPinStage] = useState<'enter' | 'repeat'>('enter')
   const phrase = useMemo(() => makeRecoveryPhrase(), [])
   const check = usePhraseCheck(phrase)
   const noun = method === 'pin' ? 'PIN' : 'master password'
-  const go = (next: Step) => { setError(''); setStep(next) }
+  const go = (next: Step) => {
+    const order: Step[] = ['welcome', ...STEPS]
+    direction = Math.sign(order.indexOf(next) - order.indexOf(step))
+    if (direction > 0) void hapticTap()
+    setError(''); setStep(next)
+  }
   async function create() {
     setError('')
-    try { await vault.create(secret, method, withPhrase ? phrase : null, leakCheck, haptics); setSecret(''); setConfirm('') }
+    try { await vault.create(secret, method, withPhrase ? phrase : null, leakCheck, haptics); saveProgress(null); setSecret(''); setConfirm('') }
     catch (cause) { setError(messageOf(cause)) }
   }
 
@@ -127,7 +144,7 @@ function Onboarding({ vault, onImport }: { vault: VaultController; onImport: () 
     <Header title="How do you want to unlock?" text="You can change this later in Settings." />
     <div role="radiogroup" aria-label="Unlock method" className="mt-6 flex flex-col gap-3">
       <Choice selected={method === 'password'} onSelect={() => setMethod('password')} icon={<KeyRound className="size-5" />} title="Master password" badge="Recommended" text="12 or more characters. The strongest protection for your vault." />
-      <Choice selected={method === 'pin'} onSelect={() => setMethod('pin')} icon={<Grid3x3 className="size-5" />} title="PIN" text="6 to 12 digits, quick to type on a phone. Needs a recovery phrase. A short PIN is easier to guess than a long password if someone copies your vault file." />
+      <Choice selected={method === 'pin'} onSelect={() => setMethod('pin')} icon={<Grid3x3 className="size-5" />} title="PIN" text="6 to 12 digits, quick to type on a phone. Best with a recovery phrase, in case you forget it. A short PIN is easier to guess than a long password if someone copies your vault file." />
     </div>
   </Screen>
 
@@ -168,7 +185,7 @@ function Onboarding({ vault, onImport }: { vault: VaultController; onImport: () 
 
   if (step === 'phrase') return <Screen key="phrase" top={top} footer={<>
     <Button size="lg" className="h-12 rounded-full" onClick={() => go('check')}>I wrote it down<ArrowRight data-icon="inline-end" /></Button>
-    {method === 'password' && <Button size="lg" variant="ghost" className="h-auto min-h-12 whitespace-normal rounded-full text-muted-foreground" onClick={() => { setWithPhrase(false); go('leaks') }}>Skip. A forgotten password then means a lost vault.</Button>}
+    {<Button size="lg" variant="ghost" className="h-auto min-h-12 whitespace-normal rounded-full text-muted-foreground" onClick={() => { setWithPhrase(false); go('leaks') }}>Later. Set it up any time in Settings.</Button>}
   </>}>
     <Header title="Write down your recovery phrase" text={`If you forget your ${noun}, these 24 words open your vault. Anyone who has them can open it too, so keep them on paper, not in a screenshot or a note app.`} />
     <div className="mt-6"><PhraseGrid phrase={phrase} /></div>
