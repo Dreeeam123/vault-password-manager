@@ -54,18 +54,26 @@ Check a download against `SHA256SUMS.txt` in the same release.
 | Vault | 2FA codes | Login |
 | :---: | :---: | :---: |
 | <img src="docs/screenshots/app/phone-dark-vault.webp" alt="Vault list on Android with pinned logins" width="240"> | <img src="docs/screenshots/app/phone-dark-codes-cards.webp" alt="2FA codes shown as cards" width="240"> | <img src="docs/screenshots/app/phone-light-detail.webp" alt="A login with its 2FA code in light mode" width="240"> |
+| **PIN unlock** | **Generator** | **Security** |
+| <img src="docs/screenshots/app/phone-pin.webp" alt="Unlock VAULT with a PIN" width="240"> | <img src="docs/screenshots/app/phone-generator.webp" alt="Password generator" width="240"> | <img src="docs/screenshots/app/phone-security.webp" alt="Security score checked on the device" width="240"> |
 
 ### Windows
 
 | Login detail | Light mode |
 | :---: | :---: |
 | <img src="docs/screenshots/app/desk-dark-detail.webp" alt="A GitHub login with its 2FA code on Windows" width="420"> | <img src="docs/screenshots/app/desk-light-vault.webp" alt="The vault in light mode on Windows" width="420"> |
+| **PIN unlock** | **Rose theme** |
+| <img src="docs/screenshots/app/desktop-pin.webp" alt="PIN unlock on Windows" width="420"> | <img src="docs/screenshots/app/desktop-theme-rose.webp" alt="The vault in the Rose theme on Windows" width="420"> |
 
 ### Themes
 
-Classic · Liquid Glass · Gradient · Midnight · Ocean · Forest · Rose · Amber · Mono
+Every theme has a light and a dark variant. Pick one during setup or later in Settings.
 
-<img src="docs/screenshots/themes.png" alt="The nine VAULT themes side by side" width="100%">
+| Liquid Glass | Midnight | Forest | Rose |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/app/phone-theme-glass.webp" alt="Liquid Glass theme" width="180"> | <img src="docs/screenshots/app/phone-theme-midnight.webp" alt="Midnight theme" width="180"> | <img src="docs/screenshots/app/phone-theme-forest.webp" alt="Forest theme" width="180"> | <img src="docs/screenshots/app/phone-theme-rose.webp" alt="Rose theme" width="180"> |
+
+<p align="center"><img src="docs/screenshots/app/phone-settings-themes.webp" alt="Mode and theme settings" width="240"></p>
 
 ## Where to look
 
