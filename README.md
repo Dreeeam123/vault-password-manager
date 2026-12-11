@@ -140,7 +140,7 @@ Native provisions include pause-to-lock, native clipboard writes, `FLAG_SECURE` 
 - Export encrypted backups regularly: clearing browser data, uninstalling, or storage eviction loses the local vault. Erasing the vault does not delete external backups, and is not forensic disk erasure.
 - Health scores are local heuristics, not breach detection or proof of safety. Password age means 180 days since the password itself changed.
 - Passphrases use a bundled finite word list and Web Crypto rejection sampling; the UI reports entropy from the actual list size and word count. 2FA (TOTP, RFC 6238) codes are generated locally from setup keys stored inside the encrypted vault; SHA-1/256/512, 6–8 digits, any period from 10 to 300 seconds.
-
+Co-authored-by:@Dreeeam123
 ## Support VAULT
 
 VAULT is free, has no ads and no tracking. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/amirzafer79).
