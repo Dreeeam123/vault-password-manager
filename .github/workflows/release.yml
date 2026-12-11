@@ -168,6 +168,12 @@ jobs:
           EOF
           # Release notes for this version, if written, go above the download table.
           if [ -f "docs/release-notes/$V.md" ]; then cat "docs/release-notes/$V.md" - notes.md <<< "" > notes.full && mv notes.full notes.md; fi
-          gh release create "$GITHUB_REF_NAME" files/* \
-            --repo "$GITHUB_REPOSITORY" --prerelease --draft \
-            --title "VAULT $V (Beta)" --notes-file notes.md
+          # A release made on GitHub for this tag gets the files; otherwise a draft is created.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" files/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "VAULT $V (Beta)" --notes-file notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" files/* \
+              --repo "$GITHUB_REPOSITORY" --prerelease --draft \
+              --title "VAULT $V (Beta)" --notes-file notes.md
+          fi
