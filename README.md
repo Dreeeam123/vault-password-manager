@@ -13,8 +13,20 @@ Tests: [`/tests`](./tests) covers encryption, backups, sync, the clipboard and p
 > **Status: not independently audited.** VAULT uses well-established primitives (Argon2id + AES-256-GCM), but no outside firm has reviewed this code yet. The source is published so anyone can check it. Read [SECURITY.md](./SECURITY.md) and the security model below before trusting it with important data. Reviews and issue reports are very welcome.
 
 <p align="center">
-  <img src="docs/screenshots/windows/vault.png" alt="VAULT on Windows showing the vault with saved logins" width="860">
+  <img src="docs/screenshots/app/desk-dark-detail.webp" alt="VAULT on Windows: the vault list next to a GitHub login with its 2FA code" width="860">
 </p>
+
+## Download
+
+Get the latest version from [Releases](https://github.com/Dreeeam123/vault-password-manager/releases/latest):
+
+| Platform | File |
+| --- | --- |
+| Android | `VAULT-<version>.apk` |
+| Windows | `VAULT-Setup-<version>.exe` (installer) or `VAULT-Portable-<version>.exe` |
+| iPhone, iPad and Mac | Coming soon |
+
+Check a download against `SHA256SUMS.txt` in the same release.
 
 ## Features
 
@@ -32,27 +44,22 @@ Tests: [`/tests`](./tests) covers encryption, backups, sync, the clipboard and p
 - **2FA codes** – add a setup key or scan a QR image and VAULT shows the current and the next code, as a list, cards or a wallet stack.
 - **Import from other apps** – Bitwarden, Chrome, Edge, Firefox, Apple Passwords, 1Password, Proton Pass, LastPass, KeePassXC and other CSV exports.
 - **PIN unlock and recovery phrase** – unlock with a PIN or master password, and get back in with a 24-word recovery phrase.
+- **Haptics (Android)** – a short, quiet vibration when you unlock, copy or swipe. Subtle, Strong or Off.
 - **Windows and Android** – the same app on your PC and your phone.
 
 ## Screenshots
 
-### Android
+### Phone
 
-| Unlock | Vault | Fingerprint | Autofill |
-| :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/android/unlock.png" alt="Unlock screen" width="200"> | <img src="docs/screenshots/android/vault.png" alt="Vault with saved logins" width="200"> | <img src="docs/screenshots/android/fingerprint.png" alt="Fingerprint unlock" width="200"> | <img src="docs/screenshots/android/autofill.png" alt="Autofill login picker" width="200"> |
-| **Brand icons** | **Generator** | **Health** | **Backups** |
-| <img src="docs/screenshots/android/brand-icons.png" alt="Brand icon picker" width="200"> | <img src="docs/screenshots/android/generator.png" alt="Password generator" width="200"> | <img src="docs/screenshots/android/health.png" alt="Password health score" width="200"> | <img src="docs/screenshots/android/backup.png" alt="Encrypted backups in settings" width="200"> |
+| Vault | 2FA codes | Login |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/app/phone-dark-vault.webp" alt="Vault list on Android with pinned logins" width="240"> | <img src="docs/screenshots/app/phone-dark-codes-cards.webp" alt="2FA codes shown as cards" width="240"> | <img src="docs/screenshots/app/phone-light-detail.webp" alt="A login with its 2FA code in light mode" width="240"> |
 
 ### Windows
 
-| Unlock | Brand icons |
+| Login detail | Light mode |
 | :---: | :---: |
-| <img src="docs/screenshots/windows/unlock.png" alt="Unlock screen on Windows" width="420"> | <img src="docs/screenshots/windows/brand-icons.png" alt="Brand icon picker on Windows" width="420"> |
-| **Generator** | **Health** |
-| <img src="docs/screenshots/windows/generator.png" alt="Password generator on Windows" width="420"> | <img src="docs/screenshots/windows/health.png" alt="Password health on Windows" width="420"> |
-| **Themes and backups** | **Vault** |
-| <img src="docs/screenshots/windows/settings-themes.png" alt="Settings with themes and backups on Windows" width="420"> | <img src="docs/screenshots/windows/vault.png" alt="Vault on Windows" width="420"> |
+| <img src="docs/screenshots/app/desk-dark-detail.webp" alt="A GitHub login with its 2FA code on Windows" width="420"> | <img src="docs/screenshots/app/desk-light-vault.webp" alt="The vault in light mode on Windows" width="420"> |
 
 ### Themes
 
@@ -125,3 +132,7 @@ Native provisions include pause-to-lock, native clipboard writes, `FLAG_SECURE` 
 - Export encrypted backups regularly: clearing browser data, uninstalling, or storage eviction loses the local vault. Erasing the vault does not delete external backups, and is not forensic disk erasure.
 - Health scores are local heuristics, not breach detection or proof of safety. Password age means 180 days since the password itself changed.
 - Passphrases use a bundled finite word list and Web Crypto rejection sampling; the UI reports entropy from the actual list size and word count. 2FA (TOTP, RFC 6238) codes are generated locally from setup keys stored inside the encrypted vault; SHA-1/256/512, 6–8 digits, any period from 10 to 300 seconds.
+
+## Support VAULT
+
+VAULT is free, has no ads and no tracking. If it saves you time, you can [buy me a coffee](https://buymeacoffee.com/amirzafer79).
