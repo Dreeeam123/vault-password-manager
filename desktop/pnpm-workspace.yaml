@@ -7,8 +7,9 @@ allowBuilds:
   # Only NSIS and portable targets are built; Squirrel tooling is unused.
   electron-winstaller: false
 
-# Security fixes for build-tool dependencies (same major version, no API change).
+# Security fixes for build-tool dependencies. tar 8 and minimatch 11 are newer majors with the same API for these tools.
 overrides:
   cross-spawn@7: ^7.1.2
   minimatch@11: ^11.0.11
-  tar@7: ^7.5.24
+  minimatch@10: ^11.0.11
+  tar@7: ^8.0.2

@@ -17,7 +17,7 @@ await stat(join(out, 'index.html')).catch(() => {
 await rm(renderer, { recursive: true, force: true })
 await cp(out, renderer, { recursive: true, filter: source => !source.endsWith('sw.js') })
 await mkdir(build, { recursive: true })
-await cp(join(root, 'public', 'vault-app-icon.png'), join(build, 'icon.png'))
+await cp(join(root, 'public', 'vault-app-icon-round.png'), join(build, 'icon.png'))
 
 export async function readAppVersion() {
   const about = await readFile(join(root, 'lib', 'about.ts'), 'utf8')

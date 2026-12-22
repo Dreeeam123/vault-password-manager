@@ -65,6 +65,9 @@ for (const [theme, palette] of Object.entries(themes)) {
 }
 await writeFile(join(root, 'android/app/src/main/res/values/ic_launcher_background.xml'), `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n${Object.entries(themes).map(([theme, palette]) => `    <color name="${launcherName(theme)}_background">${palette.background}</color>`).join('\n')}\n</resources>\n`)
 await writeFile(join(root, 'public', 'vault-app-icon.png'), await appIcon(512, themes.mono))
+// Windows: the same mark in a circle with transparent corners, like the round icons on Android.
+const circle = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><circle cx="256" cy="256" r="248"/></svg>')
+await writeFile(join(root, 'public', 'vault-app-icon-round.png'), await sharp(await appIcon(512, themes.mono)).ensureAlpha().composite([{ input: circle, blend: 'dest-in' }]).png().toBuffer())
 // iOS: one opaque 1024 px icon and a plain launch screen in the app's background colour.
 const iosAssets = join(root, 'ios/App/App/Assets.xcassets')
 if (await readFile(join(iosAssets, 'AppIcon.appiconset/Contents.json')).then(() => true, () => false)) {

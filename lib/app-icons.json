@@ -7,5 +7,8 @@
   "rose": { "background": "#ffa2ba", "mark": "#330b18", "alias": "LauncherRose" },
   "mono": { "background": "#f5f5f5", "mark": "#0a0a0a", "alias": "LauncherMono" },
   "ocean": { "background": "#55d6f6", "mark": "#04202a", "alias": "LauncherOcean" },
-  "amber": { "background": "#ffb757", "mark": "#2b1a04", "alias": "LauncherAmber" }
+  "amber": { "background": "#ffb757", "mark": "#2b1a04", "alias": "LauncherAmber" },
+  "paper": { "background": "#f3ebdd", "mark": "#9a3412", "alias": "LauncherPaper" },
+  "terminal": { "background": "#0b0f0c", "mark": "#4ade80", "alias": "LauncherTerminal" },
+  "soft": { "background": "#c9bfff", "mark": "#2a2340", "alias": "LauncherSoft" }
 }

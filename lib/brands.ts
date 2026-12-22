@@ -47,6 +47,27 @@ export function brandFor(entry: Pick<Entry, 'icon' | 'url' | 'title' | 'category
   return service ? index.bySlug.get(service.slug) ?? null : null
 }
 
+function luminance(hex: string) {
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
+  return .2126 * r + .7152 * g + .0722 * b
+}
+
+/** Logos that are more than one colour: drawn from their own file instead of a one-colour mask. */
+export const MULTICOLOR_BRANDS = new Set(['google', 'microsoft'])
+
+/**
+ * Logo colour for the "original" style, on a light tint of the brand colour.
+ * Near-black logos use the text colour so they stay visible in dark mode; very light ones darken in light mode.
+ */
+export function brandGlyphColors(hex: string): { dark: string; light: string } {
+  const l = luminance(hex)
+  if (l < .02) return { dark: 'var(--foreground)', light: 'var(--foreground)' }
+  return {
+    dark: l < .12 ? `color-mix(in srgb, #${hex} 55%, white)` : `#${hex}`,
+    light: l > .45 ? `color-mix(in srgb, #${hex} 60%, black)` : `#${hex}`,
+  }
+}
+
 /** White or near-black glyph, whichever reads better on the brand colour. */
 export function brandInk(hex: string): string {
   const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)

@@ -5,7 +5,7 @@ import { animate } from 'framer-motion'
 import { ChevronRight, Clock3, Copy, Globe, Loader2, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { checkLeaks } from '@/lib/pwned'
-import { messageOf } from '@/lib/types'
+import { messageOf , reuseKey } from '@/lib/types'
 import { getHealth } from '@/lib/health'
 import type { Entry } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -19,8 +19,10 @@ const ISSUES: { key: Exclude<Issue, 'leaked'>; label: string; text: string; icon
   { key: 'old', label: 'Older', text: 'Unchanged for 6 months. Fine if strong.', icon: Clock3 },
 ]
 
-export function HealthView({ entries, onEdit, leakCheck, onLeakCheck }: { entries: Entry[]; onEdit: (entry: Entry) => void; leakCheck: boolean; onLeakCheck: (on: boolean) => void }) {
-  const health = useMemo(() => getHealth(entries), [entries])
+export function HealthView({ entries, onEdit, leakCheck, onLeakCheck, accepted = [], onIgnoreReuse }: { entries: Entry[]; onEdit: (entry: Entry) => void; leakCheck: boolean; onLeakCheck: (on: boolean) => void; accepted?: string[]; onIgnoreReuse?: (keys: string[]) => void }) {
+  const health = useMemo(() => getHealth(entries, Date.now(), accepted), [entries, accepted])
+  // "Ignore" on a reused password accepts every login that shares it (e.g. one password for several Google accounts).
+  const ignoreGroup = (entry: Entry) => onIgnoreReuse?.(health.reused.filter(other => other.password === entry.password).map(reuseKey))
   const [filter, setFilter] = useState<Issue | 'all'>('all')
   // Results live only while this screen is open; they are never saved.
   const [leaks, setLeaks] = useState<{ ids: Map<string, number>; checked: number } | null>(null)
@@ -91,6 +93,7 @@ export function HealthView({ entries, onEdit, leakCheck, onLeakCheck }: { entrie
               <span className={cn('rounded-full px-2.5 py-1 text-xs font-medium', issue === 'old' ? 'bg-secondary text-muted-foreground' : issue === 'leaked' ? 'bg-destructive/15 text-destructive' : 'bg-[color-mix(in_srgb,var(--warning)_16%,transparent)] text-[var(--warning)]')}>{labelOf(issue)}</span>
               <span className="hidden text-sm text-primary sm:inline">Change</span><ChevronRight className="size-4 text-muted-foreground" />
             </button>
+            {issue === 'reused' && onIgnoreReuse && <div className="-mt-1 flex justify-end px-4 pb-2"><button type="button" className="min-h-8 rounded-full px-3 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground" onClick={() => ignoreGroup(entry)}>Ignore: I share this password on purpose</button></div>}
           </li>)}</ul>
         : <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border px-6 py-10 text-center"><ShieldCheck className="size-7 text-primary" strokeWidth={1.5} /><p className="font-medium">Nothing to fix here</p><p className="text-sm text-muted-foreground">{health.total ? 'Vault keeps checking as you add and change logins.' : 'Your check starts with your first login.'}</p></div>}
     </section>

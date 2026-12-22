@@ -1,0 +1,5 @@
+Original colored service logos, with a setting for the old style
+New themes Paper, Terminal and Soft with their own shapes
+Sign in with Google, Apple and more, and your own login pictures
+Unfinished logins survive a lock; Android back goes back
+Ignore shared-password warnings and snooze the backup reminder

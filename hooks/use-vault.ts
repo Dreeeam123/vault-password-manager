@@ -5,7 +5,7 @@ import useSWR, { mutate as mutateCache } from 'swr'
 import { toast } from 'sonner'
 import { adoptHeader, createVaultKey, deriveKey, decryptVault, encryptVault, envelopeSchema, hasRecovery, headerOfEnvelope, newSalt, sameVaultKey, unlockMethodOf, unlockWithPhrase, unlockWithSecret, withNewSecret, withRecoveryPhrase, type Envelope, type Kdf, type KeyHeader, type UnlockMethod } from '@/lib/crypto'
 import { assertAttemptAllowed, commitRecord, failAttempt, getLook, getRecord, resetAttempts, saveLook, wipeRecord, type VaultRecord } from '@/lib/db'
-import { emptyVault, messageOf, NewerVaultError, type Appearance, type VaultData, type Entry, type Settings } from '@/lib/types'
+import { emptyVault, messageOf, NewerVaultError, type Appearance, type VaultData, type Entry, type Settings, type Draft } from '@/lib/types'
 import { masterPasswordProblem, pinProblem } from '@/lib/generator'
 import { cacheLook, LOOK_KEY } from '@/lib/look'
 import { clearClipboard, retryClipboardClear } from '@/lib/clipboard'
@@ -200,6 +200,8 @@ export function useVault() {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => root.classList.remove('look-switching')) })
       void applySystemBars(dark)
+      const style = getComputedStyle(root)
+      window.vaultDesktop?.setColors?.(style.getPropertyValue('--background').trim(), style.getPropertyValue('--foreground').trim())
     }
     apply(); cacheLook({ theme, appearance }); media.addEventListener('change', apply)
     return () => { media.removeEventListener('change', apply); cancelAnimationFrame(frame); root.classList.remove('look-switching') }
@@ -453,6 +455,8 @@ export function useVault() {
       } finally { lookSave.current = null }
     })()
   }
+  // Quiet: saving the draft while typing must not disable the editor's buttons.
+  const saveDraft = (draft: Draft | null) => update(current => ({ ...current, draft }), true)
   const saveEntry = (entry: Entry) => update(current => ({ ...current, entries: current.entries.some(e => e.id === entry.id) ? current.entries.map(e => e.id === entry.id ? entry : e) : [...current.entries, entry] }))
   const importEntries = (entries: Entry[]) => update(current => ({ ...current, entries: [...current.entries, ...entries] }))
   const deleteEntry = (id: string) => update(current => moveToTrash(current, id))
@@ -622,6 +626,6 @@ export function useVault() {
       toast.success('Local vault erased.')
     })
   }
-  return { data: view, busy, lockVersion, isLoading: isLoading || (restoring && !storageError), storageError, hasVault: Boolean(stored), unlockMethod: unlockMethodOf(stored?.envelope), recoveryEnabled: hasRecovery(stored?.envelope), create, setRecovery, recover, unlock, unlockBiometric, setBiometric, lock: () => lock(), pauseLock, saveEntry, importEntries, deleteEntry, restoreEntry, deleteForever, emptyTrash, setSettings, setLook, previewLook: setSetupLook, setupLook, look: { theme, appearance: appearance as Look['appearance'] | undefined }, changePassword, verifyPassword, restore, exportBackup, exportCsv, wipe, sync: { supported: syncSupported(), fileName: syncName ?? null, ...syncStatus, choose: chooseSync, now: (password?: string) => startSync(password, false), stop: stopSync } }
+  return { data: view, busy, lockVersion, isLoading: isLoading || (restoring && !storageError), storageError, hasVault: Boolean(stored), unlockMethod: unlockMethodOf(stored?.envelope), recoveryEnabled: hasRecovery(stored?.envelope), create, setRecovery, recover, unlock, unlockBiometric, setBiometric, lock: () => lock(), pauseLock, saveEntry, saveDraft, importEntries, deleteEntry, restoreEntry, deleteForever, emptyTrash, setSettings, setLook, previewLook: setSetupLook, setupLook, look: { theme, appearance: appearance as Look['appearance'] | undefined }, changePassword, verifyPassword, restore, exportBackup, exportCsv, wipe, sync: { supported: syncSupported(), fileName: syncName ?? null, ...syncStatus, choose: chooseSync, now: (password?: string) => startSync(password, false), stop: stopSync } }
 }
 export type VaultController = ReturnType<typeof useVault>

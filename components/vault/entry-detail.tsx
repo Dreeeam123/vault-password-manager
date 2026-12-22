@@ -1,12 +1,12 @@
 'use client'
 
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowLeft, ArrowUpRight, Clock3, Copy, Eye, EyeOff, Globe, KeyRound, NotebookText, Pencil, Star, Tag, UserRound, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, LogIn, ArrowUpRight, Clock3, Copy, Eye, EyeOff, Globe, KeyRound, NotebookText, Pencil, Star, Tag, UserRound, type LucideIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { copySecret } from '@/lib/clipboard'
 import { hapticToggle } from '@/lib/native'
 import { loginDomain } from '@/lib/vault-list'
-import type { Entry } from '@/lib/types'
+import { SIGN_IN_PROVIDERS, type Entry } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { BrandTile, useEntryBrand } from './brand-tile'
 import { CopyButton } from './copy-button'
@@ -32,7 +32,7 @@ function CodeField({ setupKey, timeout }: { setupKey: string; timeout: number })
 }
 
 /** A calm, read-only view of one login. Editing is one tap away but never the default. */
-export function EntryDetail({ entry, issues, timeout, onEdit, onToggleFavorite, onBack, busy }: { entry: Entry; issues: EntryIssues; timeout: number; onEdit: () => void; onToggleFavorite: () => void; onBack?: () => void; busy: boolean }) {
+export function EntryDetail({ entry, issues, timeout, onEdit, onToggleFavorite, onBack, busy, linked }: { linked?: Entry; entry: Entry; issues: EntryIssues; timeout: number; onEdit: () => void; onToggleFavorite: () => void; onBack?: () => void; busy: boolean }) {
   const [revealed, setRevealed] = useState(false)
   const brand = useEntryBrand(entry)
   const domain = loginDomain(entry.url)
@@ -56,7 +56,7 @@ export function EntryDetail({ entry, issues, timeout, onEdit, onToggleFavorite, 
       </header>
 
       {!onBack && <div className="flex flex-wrap gap-2">
-        <Button className="h-11 rounded-full px-5" disabled={!entry.password} onClick={() => void copySecret(entry.password, timeout)}><Copy data-icon="inline-start" />Copy password</Button>
+        {!entry.signIn && <Button className="h-11 rounded-full px-5" disabled={!entry.password} onClick={() => void copySecret(entry.password, timeout)}><Copy data-icon="inline-start" />Copy password</Button>}
         <Button variant="outline" className="h-11 rounded-full px-5" disabled={!entry.username} onClick={() => void copySecret(entry.username, timeout)}>Copy username</Button>
         {entry.url && <a className="inline-flex h-11 items-center gap-2 rounded-full border border-border px-5 text-sm font-medium shadow-sm transition-colors hover:bg-secondary" href={entry.url} target="_blank" rel="noopener noreferrer">Open {domain || 'site'}<ArrowUpRight className="size-4" /></a>}
       </div>}
@@ -69,21 +69,22 @@ export function EntryDetail({ entry, issues, timeout, onEdit, onToggleFavorite, 
 
       <div className="morph-fields flex flex-col gap-2.5">
         {entry.totp && onBack && <CodeField setupKey={entry.totp} timeout={timeout} />}
-        <Field icon={UserRound} label="Username" actions={<CopyButton compact value={entry.username} label="username" timeout={timeout} />}>{entry.username || <span className="text-muted-foreground">None</span>}</Field>
-        <Field icon={KeyRound} label="Password" actions={<>
+        {(entry.username || !entry.signIn) && <Field icon={UserRound} label="Username" actions={<CopyButton compact value={entry.username} label="username" timeout={timeout} />}>{entry.username || <span className="text-muted-foreground">None</span>}</Field>}
+        {entry.signIn && <Field icon={LogIn} label={`Sign in with ${SIGN_IN_PROVIDERS.find(([value]) => value === entry.signIn!.provider)?.[1] ?? 'another account'}`} actions={linked?.username ? <CopyButton compact value={linked.username} label="account" timeout={timeout} /> : undefined}>{linked ? <span>{linked.title}{linked.username && <span className="block text-sm text-muted-foreground">{linked.username}</span>}</span> : <span className="text-muted-foreground">No account linked</span>}</Field>}
+        {!entry.signIn && <Field icon={KeyRound} label="Password" actions={<>
           <Button variant="ghost" size="icon-sm" disabled={!entry.password} aria-label={revealed ? 'Hide password' : 'Show password'} onClick={() => setRevealed(!revealed)}>{revealed ? <EyeOff /> : <Eye />}</Button>
           <CopyButton compact password value={entry.password} label="password" timeout={timeout} />
-        </>}>{entry.password ? <span className={cn('font-mono', !revealed && 'block truncate tracking-[.2em]')}>{revealed ? entry.password : '•'.repeat(Math.min(16, Math.max(8, entry.password.length)))}</span> : <span className="text-muted-foreground">None</span>}</Field>
+        </>}>{entry.password ? <span className={cn('font-mono', !revealed && 'block truncate tracking-[.2em]')}>{revealed ? entry.password : '•'.repeat(Math.min(16, Math.max(8, entry.password.length)))}</span> : <span className="text-muted-foreground">None</span>}</Field>}
         {entry.totp && !onBack && <CodeField setupKey={entry.totp} timeout={timeout} />}
         {entry.url && <Field icon={Globe} label="Website"><a href={entry.url} target="_blank" rel="noopener noreferrer" className="underline-offset-4 hover:underline">{entry.url.replace(/^https?:\/\//i, '').replace(/\/$/, '')}</a></Field>}
         {entry.notes && <Field icon={NotebookText} label="Note"><p className="whitespace-pre-wrap leading-relaxed text-foreground/85">{entry.notes}</p></Field>}
         {entry.tags.length > 0 && <Field icon={Tag} label="Tags"><span className="flex flex-wrap gap-1.5 pt-0.5">{entry.tags.map(tag => <TagChip key={tag}>{tag}</TagChip>)}</span></Field>}
       </div>
 
-      {onBack && <Button className="h-12 rounded-full text-base" disabled={!entry.password} onClick={() => void copySecret(entry.password, timeout)}><Copy data-icon="inline-start" />Copy password</Button>}
+      {onBack && !entry.signIn && <Button className="h-12 rounded-full text-base" disabled={!entry.password} onClick={() => void copySecret(entry.password, timeout)}><Copy data-icon="inline-start" />Copy password</Button>}
 
       <p className="flex flex-wrap gap-x-5 gap-y-1 px-1 text-sm text-muted-foreground">
-        <span>Password changed {date(entry.passwordChangedAt)}</span>
+        {!entry.signIn && <span>Password changed {date(entry.passwordChangedAt)}</span>}
         <span>{entry.category}</span>
         {history > 0 && <button className="underline underline-offset-4 hover:text-foreground" onClick={onEdit}>{history === 1 ? '1 earlier password' : `${history} earlier passwords`}</button>}
       </p>

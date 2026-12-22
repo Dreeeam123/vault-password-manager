@@ -5,7 +5,7 @@ export const isNative = () => Capacitor.isNativePlatform()
 declare global {
   interface Window {
     /** Injected by the Electron preload script in the Windows app. */
-    vaultDesktop?: Readonly<{ platform: string; electron: string }>
+    vaultDesktop?: Readonly<{ platform: string; electron: string; titleBar?: number; setColors?: (background: string, symbols: string) => void }>
   }
 }
 
@@ -129,10 +129,23 @@ export async function onBackButton(handler: () => boolean) {
   return () => { void listener.remove() }
 }
 
-/** Closes the topmost open dialog or sheet, if any. */
+/**
+ * Closes the topmost open dialog, sheet, menu or select, if any. Base UI marks open popups with
+ * data-open (the old selector only knew data-state="open", so Back left the app from dialogs).
+ */
 export function dismissTopLayer() {
-  const layer = document.querySelector<HTMLElement>('[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [data-radix-popper-content-wrapper]')
+  const layers = document.querySelectorAll<HTMLElement>('[role="dialog"][data-open], [role="alertdialog"][data-open], [role="dialog"][data-state="open"], [role="listbox"][data-open], [role="menu"][data-open]')
+  const layer = layers[layers.length - 1]
   if (!layer) return false
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  layer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
   return true
 }
+
+// Screens with their own "previous step" (e.g. onboarding) register here; the newest one wins.
+const backSteps: (() => boolean)[] = []
+/** Registers a handler for Back that returns true when it went a step back. Returns the unregister function. */
+export function onBackStep(handler: () => boolean) {
+  backSteps.push(handler)
+  return () => { const index = backSteps.lastIndexOf(handler); if (index >= 0) backSteps.splice(index, 1) }
+}
+export const backStep = () => backSteps.length > 0 && backSteps[backSteps.length - 1]()

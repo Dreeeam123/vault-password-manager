@@ -19,7 +19,7 @@ import { messageOf, type Appearance } from '@/lib/types'
 import { APPEARANCE_INFO } from './appearance-picker'
 import { BrandTile } from './brand-tile'
 import { COPYRIGHT } from '@/lib/about'
-import { hapticPreview, hapticTap, isNative, setHapticLevel, type HapticLevel } from '@/lib/native'
+import { hapticPreview, hapticTap, isNative, onBackStep, setHapticLevel, type HapticLevel } from '@/lib/native'
 import { HapticsOffHint } from './haptics-hint'
 import { cn } from '@/lib/utils'
 
@@ -28,7 +28,8 @@ let direction = 0
 const enterFrom = () => ({ initial: { opacity: 0, x: direction * 36, y: direction ? 0 : 8 }, animate: { opacity: 1, x: 0, y: 0 }, transition: { duration: direction ? .34 : .2, ease: [.2, 0, 0, 1] as const } })
 // Non-secret onboarding progress, so leaving the app does not start over. Never the password, PIN or phrase.
 const PROGRESS_KEY = 'vault.onboarding'
-type Progress = { step: Step; method: UnlockMethod; haptics: HapticLevel; leakCheck: boolean }
+// Short, neutral field names: only the step reached and three choices, nothing typed in.
+type Progress = { at: Step; pin: boolean; feel: HapticLevel; leaks: boolean }
 function loadProgress(): Partial<Progress> {
   try { return JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? '{}') as Partial<Progress> } catch { return {} }
 }
@@ -63,25 +64,29 @@ function Mark({ children, small = false }: { children?: ReactNode; small?: boole
 
 // ---- New vault ---------------------------------------------------------------------------
 
-type Step = 'welcome' | 'look' | 'feel' | 'method' | 'secret' | 'phrase' | 'check' | 'leaks'
+type Step = 'welcome' | 'look' | 'feel' | 'method' | 'unlock' | 'phrase' | 'check' | 'leaks'
 // Phones get a vibration step; web and Windows cannot vibrate.
-const stepsFor = (phone: boolean): Step[] => phone ? ['look', 'feel', 'method', 'secret', 'phrase', 'check', 'leaks'] : ['look', 'method', 'secret', 'phrase', 'check', 'leaks']
+const stepsFor = (phone: boolean): Step[] => phone ? ['look', 'feel', 'method', 'unlock', 'phrase', 'check', 'leaks'] : ['look', 'method', 'unlock', 'phrase', 'check', 'leaks']
 const HAPTIC_CHOICES: [HapticLevel, string, string][] = [['subtle', 'Subtle', 'A light click when you copy, unlock, swipe or switch tabs.'], ['strong', 'Strong', 'The same moments, firmer and longer.'], ['off', 'Off', 'No vibration. You can turn it on later in Settings.']]
 const FACTS = [[LockKeyhole, 'Encrypted before anything is saved'], [WifiOff, 'Works offline, nothing is uploaded'], [Check, 'Free and open source']] as const
 
 function Onboarding({ vault, onImport }: { vault: VaultController; onImport: () => void }) {
+  const STEPS = useMemo(() => stepsFor(isNative()), [])
   const [saved] = useState(loadProgress)
-  // The password, PIN and phrase are never stored, so a restored setup resumes at the secret step at the latest.
-  const [step, setStep] = useState<Step>(() => saved.step && ['phrase', 'check', 'leaks'].includes(saved.step) ? 'secret' : saved.step ?? 'welcome')
-  const [method, setMethod] = useState<UnlockMethod>(saved.method ?? 'password')
+  // The password, PIN and phrase are never stored, so a restored setup resumes at the unlock step at the latest.
+  const [step, setStep] = useState<Step>(() => !saved.at || !STEPS.includes(saved.at) ? 'welcome' : ['phrase', 'check', 'leaks'].includes(saved.at) ? 'unlock' : saved.at)
+  const [method, setMethod] = useState<UnlockMethod>(saved.pin ? 'pin' : 'password')
   const [secret, setSecret] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [withPhrase, setWithPhrase] = useState(true)
-  const [leakCheck, setLeakCheck] = useState(saved.leakCheck ?? false)
-  const STEPS = useMemo(() => stepsFor(isNative()), [])
-  const [haptics, setHaptics] = useState<HapticLevel>(saved.haptics ?? 'subtle')
-  useEffect(() => { if (step !== 'welcome') saveProgress({ step, method, haptics, leakCheck }) }, [step, method, haptics, leakCheck])
+  const [leakCheck, setLeakCheck] = useState(saved.leaks ?? false)
+  const [haptics, setHaptics] = useState<HapticLevel>(saved.feel ?? 'subtle')
+  // Android Back goes one setup step back instead of leaving the app.
+  const backRef = useRef<() => boolean>(() => false)
+  useEffect(() => onBackStep(() => backRef.current()), [])
+  backRef.current = () => false
+  useEffect(() => { if (step !== 'welcome') saveProgress({ at: step, pin: method === 'pin', feel: haptics, leaks: leakCheck }) }, [step, method, haptics, leakCheck])
   const [pinStage, setPinStage] = useState<'enter' | 'repeat'>('enter')
   const phrase = useMemo(() => makeRecoveryPhrase(), [])
   const check = usePhraseCheck(phrase)
@@ -117,9 +122,10 @@ function Onboarding({ vault, onImport }: { vault: VaultController; onImport: () 
 
   const index = STEPS.indexOf(step)
   const back = () => {
-    if (step === 'secret' && method === 'pin' && pinStage === 'repeat') { setConfirm(''); setError(''); setPinStage('enter'); return }
+    if (step === 'unlock' && method === 'pin' && pinStage === 'repeat') { setConfirm(''); setError(''); setPinStage('enter'); return }
     go(index === 0 ? 'welcome' : step === 'leaks' && !withPhrase ? 'phrase' : STEPS[index - 1])
   }
+  backRef.current = () => { if (!vault.busy) back(); return true }
   const top = <div className="flex shrink-0 items-center justify-between pb-4">
     <Button variant="ghost" size="icon" className="-ml-2 rounded-full" aria-label="Back" onClick={back} disabled={vault.busy}><ArrowLeft /></Button>
     <ol className="flex items-center gap-1.5" aria-label={`Step ${index + 1} of ${STEPS.length}`}>{STEPS.map((item, i) => <li key={item} className={cn('h-1.5 rounded-full bg-secondary transition-[width,background-color] duration-200', i === index ? 'w-6 bg-primary' : 'w-1.5', i < index && 'bg-primary/50')} />)}</ol>
@@ -140,7 +146,7 @@ function Onboarding({ vault, onImport }: { vault: VaultController; onImport: () 
     <HapticsOffHint className="mt-4" />
   </Screen>
 
-  if (step === 'method') return <Screen key="method" top={top} footer={<Button size="lg" className="h-12 rounded-full" onClick={() => { setSecret(''); setConfirm(''); setPinStage('enter'); go('secret') }}>Continue<ArrowRight data-icon="inline-end" /></Button>}>
+  if (step === 'method') return <Screen key="method" top={top} footer={<Button size="lg" className="h-12 rounded-full" onClick={() => { setSecret(''); setConfirm(''); setPinStage('enter'); go('unlock') }}>Continue<ArrowRight data-icon="inline-end" /></Button>}>
     <Header title="How do you want to unlock?" text="You can change this later in Settings." />
     <div role="radiogroup" aria-label="Unlock method" className="mt-6 flex flex-col gap-3">
       <Choice selected={method === 'password'} onSelect={() => setMethod('password')} icon={<KeyRound className="size-5" />} title="Master password" badge="Recommended" text="12 or more characters. The strongest protection for your vault." />
@@ -148,7 +154,7 @@ function Onboarding({ vault, onImport }: { vault: VaultController; onImport: () 
     </div>
   </Screen>
 
-  if (step === 'secret' && method === 'pin') {
+  if (step === 'unlock' && method === 'pin') {
     const repeating = pinStage === 'repeat'
     const finishEnter = () => { const problem = pinProblem(secret); if (problem) { setError(problem); setSecret(''); return } setError(''); setPinStage('repeat') }
     const finishRepeat = (value = confirm) => {
@@ -168,7 +174,7 @@ function Onboarding({ vault, onImport }: { vault: VaultController; onImport: () 
     </Screen>
   }
 
-  if (step === 'secret') return <Screen key="password" top={top} onSubmit={() => {
+  if (step === 'unlock') return <Screen key="password" top={top} onSubmit={() => {
     setError('')
     const problem = masterPasswordProblem(secret)
     if (problem) { setError(problem); return }
@@ -224,8 +230,8 @@ function Choice({ selected, onSelect, icon, title, text, badge }: { selected: bo
   </button>
 }
 
-const LOOK_THEMES = ['mono', 'classic', 'ocean', 'forest', 'rose', 'amber', 'midnight', 'gradient', 'glass'] as const
-const PREVIEW_ROWS = [{ title: 'GitHub', user: 'mklein-dev', url: 'https://github.com' }, { title: 'Spotify', user: 'mara.klein@gmail.com', url: 'https://accounts.spotify.com' }, { title: 'Discord', user: 'mara_plays', url: 'https://discord.com' }]
+const LOOK_THEMES = ['mono', 'classic', 'ocean', 'forest', 'rose', 'amber', 'midnight', 'gradient', 'glass', 'paper', 'terminal', 'soft'] as const
+const PREVIEW_ROWS = [{ title: 'GitHub', user: 'mklein-dev', url: 'https://github.com' }, { title: 'Spotify', user: 'support@tryvault.download', url: 'https://accounts.spotify.com' }, { title: 'Discord', user: 'mara_plays', url: 'https://discord.com' }]
 
 /** Mode and theme for a new vault. Every tap repaints the whole screen, so the screen is the preview. */
 function LookPicker({ vault }: { vault: VaultController }) {

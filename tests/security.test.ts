@@ -93,14 +93,14 @@ test('Oversized UTF-8 vaults, failed writes, invalid imports and concurrent edit
 
 test('New vaults use Mono while saved and legacy appearances survive encrypted backups', async () => {
   assert.equal(emptyVault().settings.appearance, 'mono')
-  for (const appearance of ['classic', 'glass', 'gradient', 'midnight', 'forest', 'rose', 'mono', 'ocean', 'amber']) {
+  for (const appearance of ['classic', 'glass', 'gradient', 'midnight', 'forest', 'rose', 'mono', 'ocean', 'amber', 'paper', 'terminal', 'soft']) {
     assert.equal(vaultSchema.parse({ ...emptyVault(), settings: { ...emptyVault().settings, appearance } }).settings.appearance, appearance)
   }
   const legacy = { ...emptyVault(), settings: { autoLock: 5, clipboardTimeout: 30, theme: 'dark' } }
   assert.equal(vaultSchema.parse(legacy).settings.appearance, 'classic')
   assert.equal(vaultSchema.parse(legacy).settings.lockOnLeave, 'immediately')
   const relaxed = { ...emptyVault(), settings: { autoLock: 0, clipboardTimeout: 0, lockOnLeave: 'never', theme: 'system', appearance: 'midnight' } }
-  assert.deepEqual(vaultSchema.parse(relaxed).settings, { ...relaxed.settings, clipboardTimeout: 60, lastBackupAt: null, codes: { layout: 'cards', color: 'brand', hidden: false }, leakCheck: false, haptics: true, hapticStrength: 'subtle' })
+  assert.deepEqual(vaultSchema.parse(relaxed).settings, { ...relaxed.settings, clipboardTimeout: 60, lastBackupAt: null, codes: { layout: 'cards', color: 'brand', hidden: false }, leakCheck: false, haptics: true, hapticStrength: 'subtle', acceptedReuse: [], backupSnoozedUntil: null, backupReminderOff: false, iconStyle: 'original' })
   assert.throws(() => vaultSchema.parse({ ...emptyVault(), settings: { ...emptyVault().settings, autoLock: 2 } }))
   const data = emptyVault(); data.settings.appearance = 'glass'
   data.entries.push({ ...fixture(), category: 'Snapchat' }, { ...fixture(), category: 'Discord' }, { ...fixture(), category: 'Instagram' })

@@ -22,7 +22,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class AppIconPlugin extends Plugin {
     static final String[] ALIASES = {
         "LauncherClassic", "LauncherGlass", "LauncherGradient", "LauncherMidnight", "LauncherForest",
-        "LauncherRose", "LauncherMono", "LauncherOcean", "LauncherAmber"
+        "LauncherRose", "LauncherMono", "LauncherOcean", "LauncherAmber",
+        "LauncherPaper", "LauncherTerminal", "LauncherSoft"
     };
     static final String DEFAULT_ALIAS = "LauncherMono";
     private static final String PREFS = "launcher_icon";

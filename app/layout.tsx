@@ -35,7 +35,7 @@ export default function RootLayout({
         <meta httpEquiv="Content-Security-Policy" content={contentSecurityPolicy(process.env.NODE_ENV === 'development')} />
         <script dangerouslySetInnerHTML={{ __html: LOOK_BOOT_SCRIPT }} />
       </head>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased"><div className="desktop-drag" aria-hidden="true" />{children}</body>
     </html>
   )
 }

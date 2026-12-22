@@ -9,6 +9,10 @@ const SCHEME = 'vault'
 const ORIGIN = `${SCHEME}://app`
 const RENDERER = join(__dirname, 'renderer')
 const BACKGROUND = '#151719'
+// No title text and no frame line: the page runs up to the top and Windows draws only small window buttons over it.
+const TITLE_BAR_HEIGHT = 30
+const OVERLAY = process.platform === 'win32' || process.platform === 'linux'
+const HEX = /^#[0-9a-f]{6}$/i
 
 // A custom scheme gives the renderer a stable, secure origin so IndexedDB, Web Crypto
 // and the Next.js absolute asset paths (/_next/...) behave exactly like on the web.
@@ -73,6 +77,7 @@ function createWindow() {
     title: 'Vault',
     backgroundColor: BACKGROUND,
     autoHideMenuBar: true,
+    ...(OVERLAY ? { titleBarStyle: 'hidden', titleBarOverlay: { color: BACKGROUND, symbolColor: '#f3f4f5', height: TITLE_BAR_HEIGHT } } : {}),
     icon: join(__dirname, 'build', 'icon.png'),
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
@@ -162,6 +167,17 @@ function registerSyncFile() {
   handle('sync:clear', async () => { await rm(syncConfig(), { force: true }) })
 }
 
+/** The window buttons take the page's background and text colour whenever the theme changes. */
+function registerWindowColors() {
+  ipcMain.on('window:colors', (event, background, symbols) => {
+    if (!OVERLAY || !event.senderFrame || !isRendererUrl(event.senderFrame.url)) return
+    if (!HEX.test(String(background)) || !HEX.test(String(symbols))) return
+    const window = BrowserWindow.fromWebContents(event.sender)
+    window?.setTitleBarOverlay({ color: background, symbolColor: symbols, height: TITLE_BAR_HEIGHT })
+    window?.setBackgroundColor(background)
+  })
+}
+
 app.on('second-instance', () => {
   const [window] = BrowserWindow.getAllWindows()
   if (!window) return
@@ -174,6 +190,7 @@ app.whenReady().then(() => {
   hardenSession()
   registerRendererProtocol()
   registerSyncFile()
+  registerWindowColors()
   createWindow()
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
 })

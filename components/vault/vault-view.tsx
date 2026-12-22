@@ -48,7 +48,7 @@ export function VaultView({ vault, onAdd, onEdit, onHealth, onSettings, onImport
   const favorites = useMemo(() => entries.filter(entry => entry.favorite).sort((a, b) => b.modifiedAt.localeCompare(a.modifiedAt)), [entries])
   const categories = useMemo(() => CATEGORIES.filter(category => entries.some(entry => entry.category === category)), [entries])
   const tags = useMemo(() => allTags(entries), [entries])
-  const health = useMemo(() => getHealth(entries), [entries])
+  const health = useMemo(() => getHealth(entries, Date.now(), data.settings.acceptedReuse), [entries, data.settings.acceptedReuse])
   const flags = useMemo(() => {
     const result = new Map<string, Flag>()
     for (const entry of health.old) result.set(entry.id, 'old')
@@ -80,7 +80,7 @@ export function VaultView({ vault, onAdd, onEdit, onHealth, onSettings, onImport
   }
   function turnPage(next: number) { setPage(next); top.current?.scrollIntoView({ block: 'start', behavior: 'instant' }) }
   const toggleFavorite = (entry: Entry) => void vault.saveEntry({ ...entry, favorite: !entry.favorite }).catch(error => toast.error(messageOf(error)))
-  const detail = (entry: Entry, onBack?: () => void) => <EntryDetail entry={entry} issues={issuesOf(entry)} timeout={timeout} busy={vault.busy} onEdit={() => onEdit(entry)} onToggleFavorite={() => toggleFavorite(entry)} onBack={onBack} />
+  const detail = (entry: Entry, onBack?: () => void) => <EntryDetail entry={entry} linked={entry.signIn?.entryId ? entries.find(other => other.id === entry.signIn!.entryId) : undefined} issues={issuesOf(entry)} timeout={timeout} busy={vault.busy} onEdit={() => onEdit(entry)} onToggleFavorite={() => toggleFavorite(entry)} onBack={onBack} />
   const attention = health.affected.size
   // Phones: swipe a row right to copy its password, left to move it to the trash (with Undo).
   const swipe: SwipeActions = {
@@ -164,7 +164,8 @@ export function VaultView({ vault, onAdd, onEdit, onHealth, onSettings, onImport
 
         {backupIsStale(data) && <aside aria-label="Backup reminder" className="flex items-center justify-between gap-4 rounded-2xl border border-border p-4 lg:mx-1">
           <div className="flex min-w-0 items-start gap-3"><ArrowDownToLine className="mt-0.5 hidden size-5 shrink-0 text-muted-foreground sm:block" /><div><p className="text-sm font-medium">{data.settings.lastBackupAt ? 'Your backup is out of date' : 'No backup yet'}</p><p className="text-sm leading-relaxed text-muted-foreground">Save an encrypted copy outside this device.</p></div></div>
-          <Button variant="outline" size="sm" className="rounded-full" disabled={vault.busy} onClick={() => { if (vault.unlockMethod === 'pin') { setBackupOpen(true); return } void vault.exportBackup().then(saved => { if (saved) toast.success(backupNotice(saved)) }).catch(error => toast.error(messageOf(error))) }}>Back up</Button>
+          <div className="flex shrink-0 flex-col items-end gap-1"><Button variant="outline" size="sm" className="rounded-full" disabled={vault.busy} onClick={() => { if (vault.unlockMethod === 'pin') { setBackupOpen(true); return } void vault.exportBackup().then(saved => { if (saved) toast.success(backupNotice(saved)) }).catch(error => toast.error(messageOf(error))) }}>Back up</Button>
+          <span className="flex gap-1"><button type="button" className="min-h-8 px-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => void vault.setSettings({ ...data.settings, backupSnoozedUntil: new Date(Date.now() + 30 * 86400000).toISOString() }).catch(error => toast.error(messageOf(error)))}>Later</button><button type="button" className="min-h-8 px-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => void vault.setSettings({ ...data.settings, backupReminderOff: true }).then(() => toast.success('Backup reminder off. Turn it back on in Settings.'), error => toast.error(messageOf(error)))}>Don’t remind me</button></span></div>
         </aside>}
       </div>
     </section>

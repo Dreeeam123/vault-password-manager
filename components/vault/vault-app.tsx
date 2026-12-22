@@ -29,17 +29,23 @@ import { SupportNote } from './support-note'
 import useSWR from 'swr'
 import { AUTOFILL_REQUEST_KEY, cancelAutofill, getAutofillRequest } from '@/lib/autofill'
 import { retryClipboardClear } from '@/lib/clipboard'
-import type { Entry, Tab } from '@/lib/types'
+import type { Draft, Entry, Tab } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { getHealth } from '@/lib/health'
 import { Capacitor } from '@capacitor/core'
-import { dismissTopLayer, hapticTap, isDesktop, onBackButton, setHapticLevel } from '@/lib/native'
+import { backStep, dismissTopLayer, hapticTap, isDesktop, onBackButton, setHapticLevel } from '@/lib/native'
 
 type Scope = 'all' | 'favorites'
 const tabs = [{ id: 'vault' as const, label: 'Vault', icon: KeyRound }, { id: 'codes' as const, label: 'Codes', icon: Clock3 }, { id: 'generator' as const, label: 'Generator', icon: Sparkles }, { id: 'health' as const, label: 'Security', icon: ShieldCheck }, { id: 'settings' as const, label: 'Settings', icon: Settings2 }]
 
 function Workspace({ vault, tab, setTab, scope, offlineReady, onImport, onImportApps }: { vault: VaultController; tab: Tab; setTab: (tab: Tab) => void; scope: Scope; offlineReady: boolean; onImport: () => void; onImportApps: () => void }) {
-  const [editor, setEditor] = useState<{ entry?: Entry; password?: string; preset?: Preset } | null>(null)
+  // After an auto-lock, an unfinished login reopens where it was left.
+  const [editor, setEditor] = useState<{ entry?: Entry; password?: string; preset?: Preset; draft?: Draft['entry'] } | null>(() => {
+    const draft = vault.data?.draft
+    if (!draft) return null
+    const existing = draft.isNew ? undefined : vault.data!.entries.find(item => item.id === draft.entry.id)
+    return { entry: existing, draft: draft.entry }
+  })
   // Tabs stay mounted once opened, so switching back is instant and keeps their state.
   const [opened, setOpened] = useState<Tab[]>([tab])
   if (!opened.includes(tab)) setOpened([...opened, tab])
@@ -52,11 +58,11 @@ function Workspace({ vault, tab, setTab, scope, offlineReady, onImport, onImport
     if (id === 'vault') return <VaultView vault={vault} scope={scope} active={tab === 'vault'} onImport={onImportApps} onAdd={preset => setEditor({ preset })} onEdit={entry => setEditor({ entry })} onHealth={() => setTab('health')} onSettings={() => setTab('settings')} />
     if (id === 'codes') return <CodesView vault={vault} onOpenVault={() => setTab('vault')} />
     if (id === 'generator') return <GeneratorView timeout={vault.data!.settings.clipboardTimeout} onUse={password => setEditor({ password })} />
-    if (id === 'health') return <HealthView entries={vault.data!.entries} onEdit={entry => setEditor({ entry })} leakCheck={vault.data!.settings.leakCheck} onLeakCheck={on => void vault.setSettings({ ...vault.data!.settings, leakCheck: on }).catch(error => toast.error(messageOf(error)))} />
+    if (id === 'health') return <HealthView accepted={vault.data!.settings.acceptedReuse} onIgnoreReuse={keys => void vault.setSettings({ ...vault.data!.settings, acceptedReuse: [...new Set([...vault.data!.settings.acceptedReuse, ...keys])] }).then(() => toast.success('Ignored. You will be warned again if one of these passwords changes.'), error => toast.error(messageOf(error)))} entries={vault.data!.entries} onEdit={entry => setEditor({ entry })} leakCheck={vault.data!.settings.leakCheck} onLeakCheck={on => void vault.setSettings({ ...vault.data!.settings, leakCheck: on }).catch(error => toast.error(messageOf(error)))} />
     return <SettingsView vault={vault} offlineReady={offlineReady} onImport={onImport} onImportApps={onImportApps} />
   }
   return <>{tabs.filter(item => opened.includes(item.id)).map(item => <div key={item.id} hidden={item.id !== tab} className={cn(item.id === tab && direction, 'lg:h-full')}>{view(item.id)}</div>)}
-  {editor && <EntryDialog entry={editor.entry} initialPassword={editor.password} preset={editor.preset} onClose={() => setEditor(null)} vault={vault} />}</>
+  {editor && <EntryDialog key={editor.entry?.id ?? editor.draft?.id ?? 'new'} draft={editor.draft} entry={editor.entry} initialPassword={editor.password} preset={editor.preset} onClose={() => setEditor(null)} vault={vault} />}</>
 }
 
 export function VaultApp() {
@@ -80,6 +86,9 @@ export function VaultApp() {
   const hapticSettings = vault.data?.settings
   const hapticLevel = hapticSettings ? (hapticSettings.haptics ? hapticSettings.hapticStrength : 'off') : undefined
   useEffect(() => { if (hapticLevel) setHapticLevel(hapticLevel) }, [hapticLevel])
+  // Service icon style; CSS reads it from <html>. Left unset (original logos) while locked.
+  const iconStyle = vault.data?.settings.iconStyle
+  useEffect(() => { if (iconStyle) document.documentElement.dataset.icons = iconStyle }, [iconStyle])
   const { data: autofill } = useSWR(AUTOFILL_REQUEST_KEY, getAutofillRequest, { revalidateOnFocus: false, revalidateOnReconnect: false, shouldRetryOnError: false })
   const autofillRef = useRef(autofill)
   autofillRef.current = autofill
@@ -92,6 +101,7 @@ export function VaultApp() {
   useEffect(() => {
     const unsubscribe = onBackButton(() => {
       if (dismissTopLayer()) return true
+      if (backStep()) return true
       if (autofillRef.current) { void cancelAutofill(); return true }
       if (backState.current.ready && backState.current.tab !== 'vault') { setTab('vault'); return true }
       return false
@@ -103,7 +113,7 @@ export function VaultApp() {
   // Android and Windows only; never in the autofill picker.
   const supportsNote = (Capacitor.getPlatform() === 'android' || isDesktop() || process.env.NODE_ENV !== 'production')
   return <MotionConfig reducedMotion="user"><div className="vault-shell min-h-dvh bg-background font-sans" data-pane={app && !flush ? '' : undefined}>
-    {app ? <div className="lg:flex lg:h-dvh lg:gap-3 lg:p-3">
+    {app ? <div className="lg:flex lg:h-dvh lg:gap-3 lg:p-3 lg:pt-[calc(0.75rem+var(--safe-top))]">
       <Sidebar vault={vault} tab={tab} scope={scope} onTab={switchTab} onTrash={() => setTrashOpen(true)} onPrivacy={() => setPrivacy(true)} />
       <div className="min-w-0 flex-1">
         <header className="app-header flex min-h-14 items-center justify-between lg:hidden"><Logo /><Button variant="ghost" size="icon" className="rounded-full" onClick={vault.lock} aria-label="Lock vault"><LockKeyhole /></Button></header>
@@ -126,12 +136,12 @@ export function VaultApp() {
 }
 
 function Logo() {
-  return <div className="flex items-center gap-2.5"><span aria-hidden="true" className="flex size-8 items-center justify-center rounded-[10px] bg-primary text-primary-foreground shadow-sm"><Fingerprint className="size-5" strokeWidth={1.8} /></span><span className="text-2xl font-semibold tracking-[-0.06em]">vault<span className="text-primary">.</span></span></div>
+  return <div className="flex items-center gap-2.5"><span aria-hidden="true" className="flex size-8 items-center justify-center rounded-[10px] bg-primary text-primary-foreground shadow-sm"><Fingerprint className="size-5" strokeWidth={1.8} /></span><span className="app-wordmark text-2xl font-semibold tracking-[-0.06em]">vault<span className="text-primary">.</span></span></div>
 }
 
 function Sidebar({ vault, tab, scope, onTab, onTrash, onPrivacy }: { vault: VaultController; tab: Tab; scope: Scope; onTab: (tab: Tab, scope?: Scope) => void; onTrash: () => void; onPrivacy: () => void }) {
   const { entries, trash } = vault.data!
-  const health = getHealth(entries)
+  const health = getHealth(entries, Date.now(), vault.data!.settings.acceptedReuse)
   const issues = health.affected.size
   const favorites = entries.filter(entry => entry.favorite).length
   const codes = entries.filter(entry => entry.totp).length

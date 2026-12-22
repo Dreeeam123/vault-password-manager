@@ -6,15 +6,18 @@ import { appIconPreview } from '@/lib/app-icon'
 import { Capacitor } from '@capacitor/core'
 
 export const APPEARANCE_INFO: Record<Appearance, { title: string; description: string }> = {
-  classic: { title: 'Classic', description: 'Graphite and cobalt. Clean and crisp.' },
-  glass: { title: 'Liquid Glass', description: 'Lagoon tones with frosted surfaces.' },
-  gradient: { title: 'Gradient', description: 'Sunset plum with a soft peach accent.' },
+  classic: { title: 'Cobalt', description: 'Graphite with a cobalt-blue accent.' },
+  glass: { title: 'Teal', description: 'Teal and mint on a soft gradient.' },
+  gradient: { title: 'Plum', description: 'Plum with a soft peach accent.' },
   midnight: { title: 'Midnight', description: 'Deep navy with a violet glow.' },
   forest: { title: 'Forest', description: 'Calm greens, grounded and quiet.' },
   rose: { title: 'Rose', description: 'Soft pink on warm cream.' },
   mono: { title: 'Mono', description: 'Black and white. Nothing else.' },
   ocean: { title: 'Ocean', description: 'Deep blue with a cyan highlight.' },
   amber: { title: 'Amber', description: 'Warm orange on toasted neutrals.' },
+  paper: { title: 'Paper', description: 'Serif titles, thin lines, no shadows.' },
+  terminal: { title: 'Terminal', description: 'Monospace, sharp corners, green on black.' },
+  soft: { title: 'Soft', description: 'Round, pastel and cushioned.' },
 }
 
 function Swatch({ appearance, mode }: { appearance: Appearance; mode: 'dark' | 'light' }) {

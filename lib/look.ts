@@ -11,4 +11,4 @@ export function cacheLook(look: StoredLook) {
 }
 
 /** Runs in <head> before the first paint so the app never starts in the wrong theme. */
-export const LOOK_BOOT_SCRIPT = `(function(){try{var l=JSON.parse(localStorage.getItem('${LOOK_KEY}')||'null');if(!l)return;var r=document.documentElement,d=l.theme==='dark'||(l.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);r.classList.toggle('dark',d);r.classList.toggle('light',!d);if(/^[a-z]+$/.test(l.appearance))r.dataset.appearance=l.appearance}catch(e){}})()`
+export const LOOK_BOOT_SCRIPT = `(function(){try{var t=window.vaultDesktop&&window.vaultDesktop.titleBar;if(t>0){document.documentElement.dataset.desktop='';document.documentElement.style.setProperty('--title-bar',t+'px')}var l=JSON.parse(localStorage.getItem('${LOOK_KEY}')||'null');if(!l)return;var r=document.documentElement,d=l.theme==='dark'||(l.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);r.classList.toggle('dark',d);r.classList.toggle('light',!d);if(/^[a-z]+$/.test(l.appearance))r.dataset.appearance=l.appearance}catch(e){}})()`

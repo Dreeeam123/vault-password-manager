@@ -83,6 +83,24 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <activity-alias android:name=".LauncherPaper" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="@string/title_activity_main" android:icon="@mipmap/vault_launcher_paper" android:roundIcon="@mipmap/vault_launcher_paper_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherTerminal" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="@string/title_activity_main" android:icon="@mipmap/vault_launcher_terminal" android:roundIcon="@mipmap/vault_launcher_terminal_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".LauncherSoft" android:targetActivity=".MainActivity" android:enabled="false" android:exported="true" android:label="@string/title_activity_main" android:icon="@mipmap/vault_launcher_soft" android:roundIcon="@mipmap/vault_launcher_soft_round">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Opened only by VaultAutofillService through a PendingIntent, never from outside. -->
         <activity
