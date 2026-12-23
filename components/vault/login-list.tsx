@@ -1,4 +1,5 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { KeyRound, Trash2, X } from 'lucide-react'
@@ -12,7 +13,7 @@ import { useTotp } from './totp'
 
 function RowCode({ setupKey }: { setupKey: string }) {
   const totp = useTotp(setupKey)
-  return totp ? <span className="shrink-0 font-mono text-[13px] tabular-nums tracking-[.06em] text-muted-foreground" aria-label={`2FA code ${totp.code}`}>{totp.grouped}</span> : null
+  return totp ? <span className="shrink-0 font-mono text-[13px] tabular-nums tracking-[.06em] text-muted-foreground" aria-label={t('2FA code {p0}', { p0: totp.code })}>{totp.grouped}</span> : null
 }
 
 export type Flag = 'weak' | 'reused' | 'old'
@@ -53,26 +54,26 @@ export function LoginList({ entries, sort, timeout, selectedId, flags, onOpen, s
   let first = true
   return <div ref={list} className="flex flex-col gap-3">
     {showHint && <div role="note" className="swipe-hint flex items-center gap-3 rounded-2xl bg-secondary/70 px-4 py-2.5 text-sm">
-      <span className="flex-1 leading-snug">Swipe a login right to copy its password, left to move it to the trash.</span>
-      <button type="button" className="-my-1 -mr-2 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary" aria-label="Got it, hide this tip" onClick={dismissHint}><X className="size-4" /></button>
+      <span className="flex-1 leading-snug">{t('Swipe a login right to copy its password, left to move it to the trash.')}</span>
+      <button type="button" className="-my-1 -mr-2 flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary" aria-label={t('Got it, hide this tip')} onClick={dismissHint}><X className="size-4" /></button>
     </div>}
-    {groups.map(group => <section key={group.label} aria-label={`Group ${group.label}`} className="flex flex-col gap-0.5">
-      {groups.length > 1 && <h2 data-flip={`group-${group.label}`} className="px-3 pb-1 text-xs font-medium text-muted-foreground">{group.label}</h2>}
+    {groups.map(group => <section key={group.label} aria-label={t('Group {p0}', { p0: group.label })} className="flex flex-col gap-0.5">
+      {groups.length > 1 && <h2 data-flip={`group-${group.label}`} className="px-3 pb-1 text-xs font-medium text-muted-foreground">{t(group.label)}</h2>}
       <ul className="flex flex-col gap-0.5">
         {group.entries.map(entry => {
           const flag = flags.get(entry.id)
           const row = <>
-            <button type="button" data-entry-row={entry.id} onClick={event => onOpen(entry, event.currentTarget)} aria-label={`Open ${entry.title}, ${entry.username || 'no username'}`} className="flex min-w-0 flex-1 items-center gap-3.5 rounded-2xl px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
+            <button type="button" data-entry-row={entry.id} onClick={event => onOpen(entry, event.currentTarget)} aria-label={t('Open {p0}, {p1}', { p0: entry.title, p1: entry.username || 'no username' })} className="flex min-w-0 flex-1 items-center gap-3.5 rounded-2xl px-2.5 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
               <span data-morph="icon" className="flex shrink-0"><BrandTile entry={entry} /></span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-medium leading-snug"><span data-morph="title" className="inline-block max-w-full truncate align-top">{entry.title}</span></span>
-                <span className="truncate text-sm text-muted-foreground">{entry.username || loginDomain(entry.url) || entry.category}</span>
+                <span className="truncate text-sm text-muted-foreground">{entry.username || loginDomain(entry.url) || t(entry.category)}</span>
               </span>
-              {flag && <span title={FLAG_LABEL[flag]} className={cn('size-2 shrink-0 rounded-full', flag === 'weak' ? 'bg-destructive' : 'bg-[var(--warning)]')}><span className="sr-only">{FLAG_LABEL[flag]}</span></span>}
+              {flag && <span title={t(FLAG_LABEL[flag])} className={cn('size-2 shrink-0 rounded-full', flag === 'weak' ? 'bg-destructive' : 'bg-[var(--warning)]')}><span className="sr-only">{FLAG_LABEL[flag]}</span></span>}
               {entry.totp && <RowCode setupKey={entry.totp} />}
-              {entry.favorite && <span className="sr-only">Favorite</span>}
+              {entry.favorite && <span className="sr-only">{t('Favorite')}</span>}
             </button>
-            <CopyButton compact className="mr-1.5 shrink-0 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" value={entry.password} label="password" context={`${entry.title}, ${entry.username}`} password timeout={timeout} />
+            <CopyButton compact className="mr-1.5 shrink-0 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100" value={entry.password} label={t('password')} context={`${entry.title}, ${entry.username}`} password timeout={timeout} />
           </>
           const nudge = showHint && first
           first = false
@@ -100,7 +101,7 @@ function SwipeRow({ entry, selected, canCopy, nudge, onCopy, onTrash, children }
   const move = (x: number, animate: boolean) => {
     const element = content.current
     if (!element) return
-    element.style.transition = animate && !reducedMotion() ? `transform .26s ${EASE}` : 'none'
+    element.style.transition = animate && !reducedMotion() ? t('transform .26s {EASE}', { EASE }) : 'none'
     element.style.transform = x ? `translate3d(${x}px,0,0)` : ''
   }
   const settle = useRef(0)
@@ -161,8 +162,8 @@ function SwipeRow({ entry, selected, canCopy, nudge, onCopy, onTrash, children }
     }}
     onPointerCancel={() => { if (gesture.current) reset() }}
     onClickCapture={event => { if (swiped.current) { event.preventDefault(); event.stopPropagation(); swiped.current = false } }}>
-    <span aria-hidden="true" className="swipe-action swipe-copy" data-show={side === 'copy' || undefined} data-armed={(armed && side === 'copy') || undefined}><KeyRound className="size-[18px]" />Copy password</span>
-    <span aria-hidden="true" className="swipe-action swipe-trash" data-show={side === 'trash' || undefined} data-armed={(armed && side === 'trash') || undefined}>Trash<Trash2 className="size-[18px]" /></span>
+    <span aria-hidden="true" className="swipe-action swipe-copy" data-show={side === 'copy' || undefined} data-armed={(armed && side === 'copy') || undefined}><KeyRound className="size-[18px]" />{t('Copy password')}</span>
+    <span aria-hidden="true" className="swipe-action swipe-trash" data-show={side === 'trash' || undefined} data-armed={(armed && side === 'trash') || undefined}>{t('Trash')}<Trash2 className="size-[18px]" /></span>
     <div ref={content} className="swipe-content relative flex min-w-0 flex-1 items-center rounded-2xl">{children}</div>
   </li>
 }

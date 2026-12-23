@@ -1,4 +1,5 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 import { useEffect, useRef, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
@@ -48,14 +49,14 @@ export function ImportAppsDialog({ vault, onClose }: { vault: VaultController; o
     const resume = vault.pauseLock()
     try {
       const file = await PickFile.open()
-      if (!file.cancelled) { if (file.size > MAX_BYTES) throw new Error('The file must be smaller than 20 MB.'); read(file.name, file.text) }
+      if (!file.cancelled) { if (file.size > MAX_BYTES) throw new Error(t('The file must be smaller than 20 MB.')); read(file.name, file.text) }
     } catch (error) { setError(messageOf(error)) } finally { resume(); setReading(false) }
   }
   async function save() {
     if (!result?.entries.length) return
     try {
       await vault.importEntries(result.entries)
-      toast.success(`${result.entries.length} ${result.entries.length === 1 ? 'login' : 'logins'} imported. Delete the export file now: it is not encrypted.`, { duration: 10000 })
+      toast.success(result.entries.length === 1 ? t('1 login imported. Delete the export file now: it is not encrypted.') : t('{n} logins imported. Delete the export file now: it is not encrypted.', { n: result.entries.length }), { duration: 10000 })
       onClose()
     } catch (error) { setError(messageOf(error)) }
   }
@@ -63,8 +64,8 @@ export function ImportAppsDialog({ vault, onClose }: { vault: VaultController; o
   return <Dialog open onOpenChange={open => { if (!open && !vault.busy && !reading) onClose() }}>
     <DialogContent className="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>{app ? `Import from ${app.name}` : 'Import passwords'}</DialogTitle>
-        <DialogDescription>{app ? 'Your logins are added to this vault. Nothing is replaced and nothing leaves this device.' : 'Where are your passwords now?'}</DialogDescription>
+        <DialogTitle>{app ? t('Import from {p0}', { p0: app.name }) : t('Import passwords')}</DialogTitle>
+        <DialogDescription>{app ? t('Your logins are added to this vault. Nothing is replaced and nothing leaves this device.') : t('Where are your passwords now?')}</DialogDescription>
       </DialogHeader>
 
       {!app
@@ -76,40 +77,40 @@ export function ImportAppsDialog({ vault, onClose }: { vault: VaultController; o
           </li>)}</ul>
         : <div className="flex flex-col gap-5">
             <ol className="flex flex-col gap-3 text-sm leading-relaxed">
-              <li className="flex gap-3"><span className="step-dot">1</span><span>{app.steps}</span></li>
-              <li className="flex gap-3"><span className="step-dot">2</span><span>Choose the exported file here.</span></li>
+              <li className="flex gap-3"><span className="step-dot">1</span><span>{t(app.steps)}</span></li>
+              <li className="flex gap-3"><span className="step-dot">2</span><span>{t('Choose the exported file here.')}</span></li>
             </ol>
             {android
-              ? <Button variant="outline" className="h-12 rounded-2xl" disabled={reading || vault.busy} onClick={() => void pickAndroid()}><FolderOpen data-icon="inline-start" />{reading ? 'Reading…' : fileName ? 'Choose another file' : 'Choose file'}</Button>
+              ? <Button variant="outline" className="h-12 rounded-2xl" disabled={reading || vault.busy} onClick={() => void pickAndroid()}><FolderOpen data-icon="inline-start" />{reading ? t('Reading…') : fileName ? t('Choose another file') : t('Choose file')}</Button>
               : <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border p-4 text-center text-sm transition-colors hover:bg-secondary focus-within:ring-2 focus-within:ring-primary">
                   <FileUp className="size-5 text-muted-foreground" />
-                  <span className="font-medium">{fileName || 'Choose the .csv or .json file'}</span>
-                  <span className="text-xs text-muted-foreground">Read on this device only</span>
+                  <span className="font-medium">{fileName || t('Choose the .csv or .json file')}</span>
+                  <span className="text-xs text-muted-foreground">{t('Read on this device only')}</span>
                   <input type="file" accept=".csv,.json,text/csv,application/json" className="sr-only" disabled={vault.busy} onClick={event => { event.currentTarget.value = ''; release(); hold.current = vault.pauseLock(); event.currentTarget.addEventListener('cancel', release, { once: true }) }} onChange={event => {
                     release(); setError('')
                     const file = event.target.files?.[0]
                     if (!file) return
-                    if (file.size > MAX_BYTES) { setError('The file must be smaller than 20 MB.'); return }
+                    if (file.size > MAX_BYTES) { setError(t('The file must be smaller than 20 MB.')); return }
                     setReading(true)
                     void file.text().then(text => read(file.name, text)).catch(error => setError(messageOf(error))).finally(() => setReading(false))
                   }} />
                 </label>}
 
             {result && <div role="status" className="flex flex-col gap-2 rounded-2xl border border-border bg-secondary/50 p-4 text-sm">
-              <p className="flex items-center gap-2 font-medium"><Check className="size-4 text-primary" />{result.entries.length === 0 ? 'No new logins in this file' : `${result.entries.length} new ${result.entries.length === 1 ? 'login' : 'logins'} ready to import`}</p>
+              <p className="flex items-center gap-2 font-medium"><Check className="size-4 text-primary" />{result.entries.length === 0 ? t('No new logins in this file') : result.entries.length === 1 ? t('1 new login ready to import') : t('{n} new logins ready to import', { n: result.entries.length })}</p>
               <ul className="flex flex-col gap-1 pl-6 text-muted-foreground">
-                <li>Recognized as {result.source}</li>
-                {result.withCodes > 0 && <li>{result.withCodes} with 2FA codes</li>}
-                {result.duplicates > 0 && <li>{result.duplicates} already in your vault, skipped</li>}
-                {result.skipped > 0 && <li>{result.skipped} cards, notes or empty rows skipped</li>}
+                <li>{t('Recognized as')}{' '}{result.source}</li>
+                {result.withCodes > 0 && <li>{result.withCodes} {t('with 2FA codes')}</li>}
+                {result.duplicates > 0 && <li>{result.duplicates} {t('already in your vault, skipped')}</li>}
+                {result.skipped > 0 && <li>{result.skipped} {t('cards, notes or empty rows skipped')}</li>}
               </ul>
             </div>}
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-            <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><ShieldAlert className="mt-0.5 size-4 shrink-0" />Export files hold every password in plain text. Delete the file and empty your downloads after importing.</p>
+            <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><ShieldAlert className="mt-0.5 size-4 shrink-0" />{t('Export files hold every password in plain text. Delete the file and empty your downloads after importing.')}</p>
             <div className="flex items-center justify-between gap-2">
-              <Button variant="ghost" className="rounded-full" disabled={vault.busy} onClick={() => { setApp(null); setResult(null); setFileName(''); setError('') }}><ArrowLeft data-icon="inline-start" />Other app</Button>
-              <Button className="rounded-full px-5" disabled={!result?.entries.length || vault.busy} onClick={() => void save()}>{vault.busy ? 'Encrypting…' : result?.entries.length ? `Import ${result.entries.length}` : 'Import'}</Button>
+              <Button variant="ghost" className="rounded-full" disabled={vault.busy} onClick={() => { setApp(null); setResult(null); setFileName(''); setError('') }}><ArrowLeft data-icon="inline-start" />{t('Other app')}</Button>
+              <Button className="rounded-full px-5" disabled={!result?.entries.length || vault.busy} onClick={() => void save()}>{vault.busy ? t('Encrypting…') : result?.entries.length ? t('Import {p0}', { p0: result.entries.length }) : t('Import')}</Button>
             </div>
           </div>}
     </DialogContent>

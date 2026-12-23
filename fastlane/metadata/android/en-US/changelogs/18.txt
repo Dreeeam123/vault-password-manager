@@ -1,0 +1,3 @@
+German translation, with a language choice on the first screen
+Copied passwords survive switching apps to paste, then clear on time
+PIN screens fit small Windows windows

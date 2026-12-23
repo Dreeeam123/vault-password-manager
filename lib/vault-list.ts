@@ -1,3 +1,4 @@
+import { language } from './i18n'
 import type { Entry } from './types'
 
 export type LoginSort = 'title' | 'category' | 'modified' | 'created'
@@ -39,7 +40,7 @@ export function dateGroup(iso: string, now = new Date()): string {
   if (days === 1) return 'Yesterday'
   if (days < 7) return 'This week'
   if (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth()) return 'This month'
-  return date.toLocaleDateString('en', { month: 'long', year: 'numeric' })
+  return date.toLocaleDateString(language(), { month: 'long', year: 'numeric' })
 }
 
 export function groupLogins(entries: Entry[], sort: LoginSort, now = new Date()) {

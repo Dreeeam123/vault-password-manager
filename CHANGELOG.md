@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.1
+
+- **VAULT speaks German.** The whole app is now available in German. It follows your device language, and you can switch between English and Deutsch on the first screen or in Settings → Appearance → Language.
+- **Copy, switch, paste.** Copying a password and switching to your browser no longer wipes it right away. It stays for the time you chose (30 seconds by default), then Android clears it on its own, even while Vault is locked in the background. Locking Vault yourself still clears it at once.
+- **PIN on Windows.** The PIN screens fit smaller windows without scrolling.
+
 ## 1.6.0
 
 - **Original logos.** Service icons now show the real logo, in color, on a light tint of the brand color. Google and Microsoft appear in all their colors. Prefer the old look? Settings → Appearance → Service icons → Brand colour.

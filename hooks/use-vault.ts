@@ -1,4 +1,5 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import useSWR, { mutate as mutateCache } from 'swr'
@@ -8,7 +9,7 @@ import { assertAttemptAllowed, commitRecord, failAttempt, getLook, getRecord, re
 import { emptyVault, messageOf, NewerVaultError, type Appearance, type VaultData, type Entry, type Settings, type Draft } from '@/lib/types'
 import { masterPasswordProblem, pinProblem } from '@/lib/generator'
 import { cacheLook, LOOK_KEY } from '@/lib/look'
-import { clearClipboard, retryClipboardClear } from '@/lib/clipboard'
+import { clearClipboardOnLock, retryClipboardClear } from '@/lib/clipboard'
 import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { saveExportFile } from '@/lib/backup'
@@ -63,7 +64,8 @@ export function useVault() {
   const hiddenAt = useRef<number | null>(null)
   const fileDialogOpen = () => fileDialogs.current > 0 || Date.now() < fileDialogGraceUntil.current
   const locksWhenHidden = () => lockPolicy.current.lockOnLeave === 'immediately' && !fileDialogOpen()
-  const lock = useCallback((broadcast = true) => {
+  // leaving: locked because the app went to the background; a copied secret then stays until its timer ends.
+  const lock = useCallback((broadcast = true, leaving = false) => {
     epoch.current++
     setLockVersion(epoch.current)
     if (session.current) void hapticImpact()
@@ -75,7 +77,7 @@ export function useVault() {
     setLookDraft(null)
     idleDeadline.current = null
     hiddenAt.current = null
-    void clearClipboard()
+    clearClipboardOnLock(leaving)
     void forgetSession().catch(() => null)
     if (broadcast) channel.current?.postMessage('lock')
   }, [])
@@ -136,7 +138,7 @@ export function useVault() {
     const leave = () => {
       if (fileDialogOpen()) return
       const { lockOnLeave, autoLock } = lockPolicy.current
-      if (lockOnLeave === 'immediately') { lock(); return }
+      if (lockOnLeave === 'immediately') { lock(true, true); return }
       if (lockOnLeave === 'auto-lock' && autoLock > 0) hiddenAt.current = Date.now()
       void remember()
     }
@@ -171,7 +173,8 @@ export function useVault() {
       else if (span > 0 && !document.hidden) idleDeadline.current = Date.now() + span
     }
     const timer = window.setInterval(() => {
-      if (expired() || (document.hidden && locksWhenHidden())) lock()
+      if (expired()) lock()
+      else if (document.hidden && locksWhenHidden()) lock(true, true)
     }, 1000)
     const events = ['pointerdown', 'keydown', 'touchstart', 'scroll'] as const
     events.forEach(event => window.addEventListener(event, activity, { passive: true }))
@@ -219,10 +222,10 @@ export function useVault() {
   useEffect(() => {
     if (!appearance || !hasStored) return
     syncAppIcon(appearance as Appearance)
-      .then(scheduled => { if (scheduled && !iconToastShown) { iconToastShown = true; toast.success('Your app icon changes the next time you leave the app. Icons already placed on the home screen need to be added again.', { duration: 8000 }) } })
+      .then(scheduled => { if (scheduled && !iconToastShown) { iconToastShown = true; toast.success(t('Your app icon changes the next time you leave the app. Icons already placed on the home screen need to be added again.'), { duration: 8000 }) } })
       .catch((error: unknown) => {
         console.error('[AppIcon] Could not switch the launcher icon', error)
-        toast.warning('The app icon could not be changed on this device.')
+        toast.warning(t('The app icon could not be changed on this device.'))
       })
   }, [appearance, hasStored])
 
@@ -232,7 +235,7 @@ export function useVault() {
     if (!quiet && lookSave.current) await lookSave.current
     // A background sync is short; wait for it instead of rejecting what the user just did.
     if (!quiet && syncRun.current) await syncRun.current.catch(() => undefined)
-    if (inFlight.current) throw new Error('Please wait for the current operation to finish.')
+    if (inFlight.current) throw new Error(t('Please wait for the current operation to finish.'))
     inFlight.current = true; if (!quiet) setBusy(true)
     let release!: () => void
     idle.current = new Promise<void>(resolve => { release = resolve })
@@ -240,7 +243,7 @@ export function useVault() {
     finally { inFlight.current = false; if (!quiet) setBusy(false); release() }
   }
   function assertActive(generation: number) {
-    if (epoch.current !== generation || (document.hidden && locksWhenHidden())) throw new Error('Vault locked. Unlock and try again.')
+    if (epoch.current !== generation || (document.hidden && locksWhenHidden())) throw new Error(t('Vault locked. Unlock and try again.'))
   }
   async function accept(next: Session, generation: number) {
     // The record is already committed. Show it before the storage cache settles,
@@ -274,8 +277,7 @@ export function useVault() {
       if (error instanceof NewerVaultError) throw error
       void hapticError()
       const delay = await failAttempt()
-      const what = unlockMethodOf(envelope) === 'pin' ? 'PIN' : 'password'
-      throw new Error(`Incorrect ${what}. Try again in ${delay} seconds.`)
+      throw new Error(unlockMethodOf(envelope) === 'pin' ? t('Incorrect PIN. Try again in {delay} seconds.', { delay }) : t('Incorrect password. Try again in {delay} seconds.', { delay }))
     }
   }
   function secretProblem(secret: string, method: UnlockMethod) {
@@ -299,7 +301,7 @@ export function useVault() {
   async function unlock(password: string) {
     return run(async generation => {
       const record = await getRecord()
-      if (!record) { await mutate(); throw new Error('No local vault found. Create or restore one.') }
+      if (!record) { await mutate(); throw new Error(t('No local vault found. Create or restore one.')) }
       const { key, data, upgraded } = await authenticate(password, record)
       let current = record
       if (upgraded) {
@@ -314,7 +316,7 @@ export function useVault() {
   async function unlockBiometric() {
     return run(async generation => {
       const record = await getRecord()
-      if (!record) { await mutate(); throw new Error('No local vault found. Create or restore one.') }
+      if (!record) { await mutate(); throw new Error(t('No local vault found. Create or restore one.')) }
       // The system prompt can briefly background the app; that must not count as leaving it.
       const resume = pauseLock()
       let key: CryptoKey
@@ -324,7 +326,7 @@ export function useVault() {
       catch (error) {
         if (error instanceof NewerVaultError) throw error
         await disableBiometric(); void mutateCache(BIOMETRIC_KEY)
-        throw new Error('Fingerprint unlock was turned off because the vault key changed. Use your master password and turn it on again in Settings.')
+        throw new Error(t('Fingerprint unlock was turned off because the vault key changed. Use your master password and turn it on again in Settings.'))
       }
       void hapticSuccess()
       await open({ key, data }, record, generation)
@@ -352,7 +354,7 @@ export function useVault() {
   async function update(transform: (current: VaultData) => VaultData, quiet = false) {
     return run(async generation => {
       const active = session.current
-      if (!active) throw new Error('Unlock your vault first.')
+      if (!active) throw new Error(t('Unlock your vault first.'))
       const nextData = purgeExpired(transform(active.data))
       const envelope = await encryptVault(nextData, active.key)
       assertActive(generation)
@@ -363,17 +365,17 @@ export function useVault() {
   }
   async function performSync(generation: number, password?: string) {
     const active = session.current
-    if (!active) throw new Error('Unlock your vault first.')
+    if (!active) throw new Error(t('Unlock your vault first.'))
     // A PIN is too short to protect a file that sits in someone else's cloud.
     if (unlockMethodOf(active.record.envelope) === 'pin') throw new Error(SYNC_NEEDS_PASSWORD)
     const text = await readSyncFile()
     let remote: VaultData | null = null, key = active.key, rekeyed = false, upgraded = false
     if (text) {
       let envelope: Envelope
-      try { envelope = envelopeSchema.parse(JSON.parse(text)) } catch { throw new Error('The sync file is not a Vault file. Choose another file.') }
+      try { envelope = envelopeSchema.parse(JSON.parse(text)) } catch { throw new Error(t('The sync file is not a Vault file. Choose another file.')) }
       const local = active.record.envelope
       if (sameVaultKey(envelope, local)) {
-        try { remote = await decryptVault(envelope, active.key) } catch (error) { throw error instanceof NewerVaultError ? new Error('Another device saved the sync file with a newer version of Vault. Update Vault here to keep syncing. Nothing was changed.') : new Error('The sync file could not be decrypted. It may be damaged.') }
+        try { remote = await decryptVault(envelope, active.key) } catch (error) { throw error instanceof NewerVaultError ? new Error(t('Another device saved the sync file with a newer version of Vault. Update Vault here to keep syncing. Nothing was changed.')) : new Error(t('The sync file could not be decrypted. It may be damaged.')) }
         // A newer password, PIN or recovery phrase set on another device applies here too.
         const theirs = headerOfEnvelope(envelope), ours = headerOfEnvelope(local)
         if (theirs && ours && theirs.updatedAt > ours.updatedAt && theirs.unlock.method === 'password') { adoptHeader(key, theirs); rekeyed = true }
@@ -451,7 +453,7 @@ export function useVault() {
         const locked = !session.current
         pendingLook.current = null
         setLookDraft(null)
-        if (!locked) toast.error(`Your theme could not be saved. ${messageOf(error)}`)
+        if (!locked) toast.error(t('Your theme could not be saved. {p0}', { p0: messageOf(error) }))
       } finally { lookSave.current = null }
     })()
   }
@@ -467,7 +469,7 @@ export function useVault() {
   async function setBiometric(enabled: boolean) {
     await run(async generation => {
       const active = session.current
-      if (!active) throw new Error('Unlock your vault first.')
+      if (!active) throw new Error(t('Unlock your vault first.'))
       if (!enabled) { await disableBiometric(); return }
       const resume = pauseLock()
       try { await enableBiometric(active.key) } finally { resume() }
@@ -490,9 +492,9 @@ export function useVault() {
   async function changePassword(current: string, next: string, method: UnlockMethod = 'password') {
     return run(async generation => {
       const active = session.current
-      if (!active) throw new Error('Unlock your vault first.')
+      if (!active) throw new Error(t('Unlock your vault first.'))
       const problem = secretProblem(next, method); if (problem) throw new Error(problem)
-      if (method === 'pin' && !hasRecovery(active.record.envelope)) throw new Error('Set up a recovery phrase before switching to a PIN.')
+      if (method === 'pin' && !hasRecovery(active.record.envelope)) throw new Error(t('Set up a recovery phrase before switching to a PIN.'))
       await authenticate(current, active.record)
       await commitHeader(active, await withNewSecret(active.key, next, method), generation)
     })
@@ -500,8 +502,8 @@ export function useVault() {
   async function setRecovery(current: string, phrase: string | null) {
     return run(async generation => {
       const active = session.current
-      if (!active) throw new Error('Unlock your vault first.')
-      if (!phrase && unlockMethodOf(active.record.envelope) === 'pin') throw new Error('A vault opened with a PIN needs its recovery phrase. Switch to a password first.')
+      if (!active) throw new Error(t('Unlock your vault first.'))
+      if (!phrase && unlockMethodOf(active.record.envelope) === 'pin') throw new Error(t('A vault opened with a PIN needs its recovery phrase. Switch to a password first.'))
       await authenticate(current, active.record)
       await commitHeader(active, await withRecoveryPhrase(active.key, phrase), generation)
     })
@@ -513,7 +515,7 @@ export function useVault() {
       const previous = await getRecord()
       const backup = backupText ? parseImportBackup(backupText) : null
       const envelope = backup ? (backup.protection === 'password' ? backup.envelope : null) : previous?.envelope
-      if (envelope?.version !== 3 || !envelope.recovery) throw new Error('This vault has no recovery phrase.')
+      if (envelope?.version !== 3 || !envelope.recovery) throw new Error(t('This vault has no recovery phrase.'))
       await assertAttemptAllowed()
       let key: CryptoKey, data: VaultData
       try {
@@ -523,7 +525,7 @@ export function useVault() {
       } catch (error) {
         void hapticError()
         const delay = await failAttempt()
-        throw new Error(`${messageOf(error)} Try again in ${delay} seconds.`)
+        throw new Error(t('{p0} Try again in {delay} seconds.', { p0: messageOf(error), delay }))
       }
       const header = await withNewSecret(key, next, method)
       const fresh = await encryptVault(data, key, header)
@@ -556,7 +558,7 @@ export function useVault() {
   async function verifyPassword(password: string) {
     return run(async () => {
       const active = session.current
-      if (!active) throw new Error('Unlock your vault first.')
+      if (!active) throw new Error(t('Unlock your vault first.'))
       await authenticate(password, active.record)
     })
   }
@@ -565,10 +567,10 @@ export function useVault() {
     const result = await run(async generation => {
       const active = session.current
       const revision = active?.record.revision
-      if (!active || !revision) throw new Error('Unlock your vault first.')
+      if (!active || !revision) throw new Error(t('Unlock your vault first.'))
       const pin = unlockMethodOf(active.record.envelope) === 'pin'
       if (pin) {
-        if (!backupPassword) throw new Error('Choose a password for this backup.')
+        if (!backupPassword) throw new Error(t('Choose a password for this backup.'))
         const problem = masterPasswordProblem(backupPassword)
         if (problem) throw new Error(problem)
       }
@@ -576,7 +578,7 @@ export function useVault() {
       assertActive(generation)
       if (!record || record.revision !== revision) {
         lock(); await mutate()
-        throw new Error('The vault changed in another tab. Unlock again before exporting the latest backup.')
+        throw new Error(t('The vault changed in another tab. Unlock again before exporting the latest backup.'))
       }
       const at = new Date().toISOString()
       // Same vault key and recovery phrase, but the file opens with the backup password instead of the PIN.
@@ -594,7 +596,7 @@ export function useVault() {
       try {
         await update(current => ({ ...current, settings: { ...current.settings, lastBackupAt: new Date().toISOString() } }))
       } catch {
-        toast.warning('File saved, but export history could not be updated. Check your exported file.')
+        toast.warning(t('File saved, but export history could not be updated. Check your exported file.'))
       }
     }
     return result
@@ -603,7 +605,7 @@ export function useVault() {
   async function exportCsv(secret: string) {
     return run(async () => {
       const active = session.current
-      if (!active) throw new Error('Unlock your vault first.')
+      if (!active) throw new Error(t('Unlock your vault first.'))
       await authenticate(secret, active.record)
       const resume = pauseLock()
       try { return await saveExportFile(serializeCsvExport(active.data), 'csv') } finally { resume() }
@@ -618,12 +620,12 @@ export function useVault() {
   async function wipe() {
     return run(async () => {
       const active = session.current
-      if (!active) throw new Error('Unlock your vault first.')
+      if (!active) throw new Error(t('Unlock your vault first.'))
       await wipeRecord(active.record.revision)
       await resetBiometric()
       await mutateCache(LOOK_KEY, undefined, false)
       lock(); await mutate(undefined, false); channel.current?.postMessage('changed')
-      toast.success('Local vault erased.')
+      toast.success(t('Local vault erased.'))
     })
   }
   return { data: view, busy, lockVersion, isLoading: isLoading || (restoring && !storageError), storageError, hasVault: Boolean(stored), unlockMethod: unlockMethodOf(stored?.envelope), recoveryEnabled: hasRecovery(stored?.envelope), create, setRecovery, recover, unlock, unlockBiometric, setBiometric, lock: () => lock(), pauseLock, saveEntry, saveDraft, importEntries, deleteEntry, restoreEntry, deleteForever, emptyTrash, setSettings, setLook, previewLook: setSetupLook, setupLook, look: { theme, appearance: appearance as Look['appearance'] | undefined }, changePassword, verifyPassword, restore, exportBackup, exportCsv, wipe, sync: { supported: syncSupported(), fileName: syncName ?? null, ...syncStatus, choose: chooseSync, now: (password?: string) => startSync(password, false), stop: stopSync } }

@@ -1,4 +1,5 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 import { useMemo, useState, type CSSProperties } from 'react'
 import { Check, Copy, KeyRound, SlidersHorizontal, X } from 'lucide-react'
@@ -35,15 +36,15 @@ export function CodesView({ vault, onOpenVault }: { vault: VaultController; onOp
   return <div className="flex flex-col gap-3 lg:h-full lg:flex-row">
     <section aria-labelledby="codes-heading" className="pane flex min-w-0 flex-1 flex-col gap-5 pb-8 lg:overflow-y-auto lg:p-8">
       <header className="flex items-center gap-3">
-        <div className="min-w-0 flex-1"><h1 id="codes-heading" className="page-heading">2FA codes</h1><p className="mt-1 text-sm text-muted-foreground">{entries.length === 0 ? 'Codes for two-factor sign-in, next to your passwords.' : `${entries.length} ${entries.length === 1 ? 'account' : 'accounts'} · tap to copy`}</p></div>
-        {entries.length > 0 && <Button variant="outline" className="rounded-full" aria-pressed={customizing} onClick={() => setCustomizing(!customizing)}><SlidersHorizontal data-icon="inline-start" />Customize</Button>}
+        <div className="min-w-0 flex-1"><h1 id="codes-heading" className="page-heading">{t('2FA codes')}</h1><p className="mt-1 text-sm text-muted-foreground">{entries.length === 0 ? t('Codes for two-factor sign-in, next to your passwords.') : entries.length === 1 ? t('1 account · tap to copy') : t('{n} accounts · tap to copy', { n: entries.length })}</p></div>
+        {entries.length > 0 && <Button variant="outline" className="rounded-full" aria-pressed={customizing} onClick={() => setCustomizing(!customizing)}><SlidersHorizontal data-icon="inline-start" />{t('Customize')}</Button>}
       </header>
 
       {entries.length === 0
         ? <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-border px-6 py-14 text-center">
             <span className="icon-tile size-14 rounded-2xl"><KeyRound className="size-6 text-primary" /></span>
-            <div className="flex max-w-sm flex-col gap-2"><h2 className="text-xl font-semibold tracking-tight">No 2FA codes yet</h2><p className="text-pretty text-sm leading-relaxed text-muted-foreground">When a website turns on two-factor sign-in, it shows a setup key next to the QR code. Open that login, choose Edit and paste the key under “2FA setup key”.</p></div>
-            <Button className="rounded-full" onClick={onOpenVault}>Go to logins</Button>
+            <div className="flex max-w-sm flex-col gap-2"><h2 className="text-xl font-semibold tracking-tight">{t('No 2FA codes yet')}</h2><p className="text-pretty text-sm leading-relaxed text-muted-foreground">{t('When a website turns on two-factor sign-in, it shows a setup key next to the QR code. Open that login, choose Edit and paste the key under “2FA setup key”.')}</p></div>
+            <Button className="rounded-full" onClick={onOpenVault}>{t('Go to logins')}</Button>
           </div>
         : look.layout === 'list'
           ? <ul className="panel flex flex-col overflow-hidden">{entries.map(entry => <CodeRow key={entry.id} entry={entry} hidden={look.hidden} timeout={timeout} />)}</ul>
@@ -52,26 +53,26 @@ export function CodesView({ vault, onOpenVault }: { vault: VaultController; onOp
             : <Wallet entries={entries} look={look} timeout={timeout} front={front} onFront={setFront} />}
     </section>
 
-    {customizing && wide && <aside aria-label="Customize codes" className="pane flex w-[300px] shrink-0 flex-col gap-5 self-start p-5">
-      <div className="flex items-center"><h2 className="flex-1 font-semibold">Customize</h2><Button variant="ghost" size="icon-sm" aria-label="Close" onClick={() => setCustomizing(false)}><X /></Button></div>
+    {customizing && wide && <aside aria-label={t('Customize codes')} className="pane flex w-[300px] shrink-0 flex-col gap-5 self-start p-5">
+      <div className="flex items-center"><h2 className="flex-1 font-semibold">{t('Customize')}</h2><Button variant="ghost" size="icon-sm" aria-label={t('Close')} onClick={() => setCustomizing(false)}><X /></Button></div>
       {panel}
     </aside>}
-    {customizing && !wide && <Dialog open onOpenChange={setCustomizing}><DialogContent><DialogHeader><DialogTitle>Customize codes</DialogTitle><DialogDescription>Only changes how codes look on this vault.</DialogDescription></DialogHeader>{panel}</DialogContent></Dialog>}
+    {customizing && !wide && <Dialog open onOpenChange={setCustomizing}><DialogContent><DialogHeader><DialogTitle>{t('Customize codes')}</DialogTitle><DialogDescription>{t('Only changes how codes look on this vault.')}</DialogDescription></DialogHeader>{panel}</DialogContent></Dialog>}
   </div>
 }
 
 function Customize({ look, busy, onChange }: { look: CodeLook; busy: boolean; onChange: (patch: Partial<CodeLook>) => void }) {
   return <div className="flex flex-col gap-5">
-    <fieldset className="flex flex-col gap-2"><legend className="mb-2 text-sm text-muted-foreground">Show codes as</legend>
+    <fieldset className="flex flex-col gap-2"><legend className="mb-2 text-sm text-muted-foreground">{t('Show codes as')}</legend>
       <div className="grid grid-cols-3 gap-2">{CODE_LAYOUTS.map(layout => <button key={layout} type="button" disabled={busy} aria-pressed={look.layout === layout} onClick={() => onChange({ layout })} className="group flex flex-col items-center gap-1.5 rounded-xl text-xs text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary aria-pressed:text-foreground">
-        <span className="layout-preview" data-layout={layout} aria-hidden="true"><span /><span /><span /><span /></span>{LAYOUT_LABEL[layout]}
+        <span className="layout-preview" data-layout={layout} aria-hidden="true"><span /><span /><span /><span /></span>{t(LAYOUT_LABEL[layout])}
       </button>)}</div>
     </fieldset>
-    <fieldset><legend className="mb-2 text-sm text-muted-foreground">Card color</legend>
-      <div className="segmented" role="group">{(['brand', 'graphite'] as const).map(color => <button key={color} type="button" disabled={busy || look.layout === 'list'} aria-pressed={look.color === color} onClick={() => onChange({ color })}>{color === 'brand' ? 'Brand colors' : 'Graphite'}</button>)}</div>
+    <fieldset><legend className="mb-2 text-sm text-muted-foreground">{t('Card color')}</legend>
+      <div className="segmented" role="group">{(['brand', 'graphite'] as const).map(color => <button key={color} type="button" disabled={busy || look.layout === 'list'} aria-pressed={look.color === color} onClick={() => onChange({ color })}>{color === 'brand' ? t('Brand colors') : t('Graphite')}</button>)}</div>
     </fieldset>
-    <label className="flex items-center gap-3 text-sm"><span className="flex-1">Hide codes until I tap</span><Switch checked={look.hidden} disabled={busy} onCheckedChange={hidden => onChange({ hidden })} /></label>
-    <p className="text-xs leading-relaxed text-muted-foreground">Accent color and light or dark mode are in Settings → Appearance.</p>
+    <label className="flex items-center gap-3 text-sm"><span className="flex-1">{t('Hide codes until I tap')}</span><Switch checked={look.hidden} disabled={busy} onCheckedChange={hidden => onChange({ hidden })} /></label>
+    <p className="text-xs leading-relaxed text-muted-foreground">{t('Accent color and light or dark mode are in Settings → Appearance.')}</p>
   </div>
 }
 
@@ -97,7 +98,7 @@ function CodeCard({ entry, look, timeout, compact = false, onSelect }: { entry: 
   const totp = useTotp(entry.totp)
   const brand = useEntryBrand(entry)
   const { masked, copied, act } = useCodeAction(totp?.code, look.hidden, timeout)
-  const label = onSelect ? `Bring ${entry.title} to the front` : masked ? `Show code for ${entry.title}` : `Copy code for ${entry.title}`
+  const label = onSelect ? t('Bring {p0} to the front', { p0: entry.title }) : masked ? t('Show code for {p0}', { p0: entry.title }) : t('Copy code for {p0}', { p0: entry.title })
   return <button type="button" onClick={onSelect ?? (() => void act())} aria-label={label} data-brand={Boolean(brand && look.color === 'brand') || undefined} style={brandStyle(brand?.hex, look.color)} className={cn('code-card flex w-full flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background', compact ? 'h-[60px] justify-start' : 'h-44')}>
     <span className="flex w-full items-center gap-3">
       <BrandTile entry={entry} size="sm" className="code-card-tile" />
@@ -117,7 +118,7 @@ function Wallet({ entries, look, timeout, front, onFront }: { entries: Entry[]; 
   const rest = entries.filter(entry => entry.id !== first.id)
   return <div className="mx-auto flex w-full max-w-md flex-col">
     <CodeCard entry={first} look={look} timeout={timeout} />
-    <ul className="mt-3 flex flex-col" aria-label="More codes">
+    <ul className="mt-3 flex flex-col" aria-label={t('More codes')}>
       {rest.map((entry, index) => <li key={entry.id} className="wallet-slot" style={{ zIndex: index + 1 }}>
         <CodeCard entry={entry} look={look} timeout={timeout} compact onSelect={() => onFront(entry.id)} />
       </li>)}
@@ -129,7 +130,7 @@ function CodeRow({ entry, hidden, timeout }: { entry: Entry; hidden: boolean; ti
   const totp = useTotp(entry.totp)
   const { masked, copied, act } = useCodeAction(totp?.code, hidden, timeout)
   return <li className="border-b border-border last:border-0">
-    <button type="button" onClick={() => void act()} aria-label={masked ? `Show code for ${entry.title}` : `Copy code for ${entry.title}`} className="flex w-full items-center gap-3.5 px-4 py-3 text-left outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary">
+    <button type="button" onClick={() => void act()} aria-label={masked ? t('Show code for {p0}', { p0: entry.title }) : t('Copy code for {p0}', { p0: entry.title })} className="flex w-full items-center gap-3.5 px-4 py-3 text-left outline-none transition-colors hover:bg-secondary/60 focus-visible:bg-secondary">
       <BrandTile entry={entry} />
       <span className="flex min-w-0 flex-1 flex-col"><span className="truncate font-medium">{entry.title}</span><span className="truncate text-sm text-muted-foreground">{entry.username || loginDomain(entry.url)}</span></span>
       <span className="flex shrink-0 flex-col items-end"><span className="font-mono text-xl tracking-[.1em]">{masked ? '••• •••' : totp?.grouped ?? '––– –––'}</span>{totp && !masked && <NextCode className="text-muted-foreground" code={totp.next} />}</span>

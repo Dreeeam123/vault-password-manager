@@ -1,3 +1,4 @@
+import { t } from './i18n'
 import { z } from 'zod'
 
 export const SIGN_IN_PROVIDERS = [['google', 'Google'], ['apple', 'Apple'], ['microsoft', 'Microsoft'], ['facebook', 'Facebook'], ['github', 'GitHub']] as const
@@ -135,4 +136,5 @@ export function backupIsStale(data: VaultData, now = Date.now()) {
   return !last || data.entries.some(entry => entry.modifiedAt > last)
 }
 export const emptyVault = (): VaultData => ({ version: 1, entries: [], settings: { ...DEFAULT_SETTINGS }, trash: [], deleted: [], draft: null })
-export const messageOf = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Your saved vault has not been changed.'
+// Error texts are English keys; they are translated where they are shown.
+export const messageOf = (error: unknown) => t(error instanceof Error ? error.message : 'Something went wrong. Your saved vault has not been changed.')

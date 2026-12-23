@@ -1,4 +1,5 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 import { useState } from 'react'
 import { Capacitor } from '@capacitor/core'
@@ -28,13 +29,13 @@ export function SyncGuide({ onClose, onChoose }: { onClose: () => void; onChoose
   return <Dialog open onOpenChange={open => { if (!open) onClose() }}>
     <DialogContent className="sm:max-w-md">
       <DialogHeader>
-        <DialogTitle>{step === 'device' ? 'Sync between devices' : step === 'cloud' ? 'Where should the file live?' : first ? 'Create the sync file' : 'Choose the sync file'}</DialogTitle>
-        <DialogDescription>{step === 'device' ? 'Vault keeps one encrypted file in a folder that your phone and PC both see. The cloud only ever stores ciphertext.' : step === 'cloud' ? 'Use a service you already have on both devices.' : 'Your system’s file picker opens next.'}</DialogDescription>
+        <DialogTitle>{step === 'device' ? t('Sync between devices') : step === 'cloud' ? t('Where should the file live?') : first ? t('Create the sync file') : t('Choose the sync file')}</DialogTitle>
+        <DialogDescription>{step === 'device' ? t('Vault keeps one encrypted file in a folder that your phone and PC both see. The cloud only ever stores ciphertext.') : step === 'cloud' ? t('Use a service you already have on both devices.') : t('Your system’s file picker opens next.')}</DialogDescription>
       </DialogHeader>
 
       {step === 'device' && <div className="flex flex-col gap-2">
-        <button type="button" className={tile} onClick={() => { setFirst(true); setStep('cloud') }}><FolderPlus className="size-5 shrink-0" /><span><span className="block font-medium">This is my first device</span><span className="block text-sm text-muted-foreground">Vault creates the sync file here.</span></span></button>
-        <button type="button" className={tile} onClick={() => { setFirst(false); setStep('cloud') }}><FolderOpen className="size-5 shrink-0" /><span><span className="block font-medium">I already sync on another device</span><span className="block text-sm text-muted-foreground">Pick the file that device created.</span></span></button>
+        <button type="button" className={tile} onClick={() => { setFirst(true); setStep('cloud') }}><FolderPlus className="size-5 shrink-0" /><span><span className="block font-medium">{t('This is my first device')}</span><span className="block text-sm text-muted-foreground">{t('Vault creates the sync file here.')}</span></span></button>
+        <button type="button" className={tile} onClick={() => { setFirst(false); setStep('cloud') }}><FolderOpen className="size-5 shrink-0" /><span><span className="block font-medium">{t('I already sync on another device')}</span><span className="block text-sm text-muted-foreground">{t('Pick the file that device created.')}</span></span></button>
       </div>}
 
       {step === 'cloud' && <ul className="grid grid-cols-2 gap-2">{CLOUDS.map(item => <li key={item.id}>
@@ -45,17 +46,17 @@ export function SyncGuide({ onClose, onChoose }: { onClose: () => void; onChoose
 
       {step === 'pick' && cloud && <div className="flex flex-col gap-5">
         <ol className="flex flex-col gap-3 text-sm leading-relaxed">
-          <li className="flex gap-3"><span className="step-dot">1</span><span>{android ? cloud.android : cloud.windows}</span></li>
-          <li className="flex gap-3"><span className="step-dot">2</span><span>{first ? 'Save the file there. Vault names it for you.' : 'Choose the file called vault-sync that your other device created.'}</span></li>
-          <li className="flex gap-3"><span className="step-dot">3</span><span>{first ? <>Then on your other device: Settings → Set up sync → <b>I already sync on another device</b>.</> : 'Enter the master password of your other device once if Vault asks.'}</span></li>
+          <li className="flex gap-3"><span className="step-dot">1</span><span>{t(android ? cloud.android : cloud.windows)}</span></li>
+          <li className="flex gap-3"><span className="step-dot">2</span><span>{first ? t('Save the file there. Vault names it for you.') : t('Choose the file called vault-sync that your other device created.')}</span></li>
+          <li className="flex gap-3"><span className="step-dot">3</span><span>{first ? <>{t('Then on your other device: Settings → Set up sync →')}{' '}<b>{t('I already sync on another device')}</b>.</> : t('Enter the master password of your other device once if Vault asks.')}</span></li>
         </ol>
-        <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">{android ? <Smartphone className="mt-0.5 size-4 shrink-0" /> : <Laptop className="mt-0.5 size-4 shrink-0" />}Changes sync while Vault is open. Cloud apps can take a minute to bring the file to the other device.</p>
+        <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">{android ? <Smartphone className="mt-0.5 size-4 shrink-0" /> : <Laptop className="mt-0.5 size-4 shrink-0" />}{t('Changes sync while Vault is open. Cloud apps can take a minute to bring the file to the other device.')}</p>
         <div className="flex items-center justify-between gap-2">
-          <Button variant="ghost" className="rounded-full" onClick={() => setStep('cloud')}><ArrowLeft data-icon="inline-start" />Back</Button>
-          <Button className="rounded-full px-5" onClick={() => { onClose(); onChoose(first) }}>{first ? 'Choose folder' : 'Choose file'}</Button>
+          <Button variant="ghost" className="rounded-full" onClick={() => setStep('cloud')}><ArrowLeft data-icon="inline-start" />{t('Back')}</Button>
+          <Button className="rounded-full px-5" onClick={() => { onClose(); onChoose(first) }}>{first ? t('Choose folder') : t('Choose file')}</Button>
         </div>
       </div>}
-      {step === 'cloud' && <Button variant="ghost" className="self-start rounded-full" onClick={() => setStep('device')}><ArrowLeft data-icon="inline-start" />Back</Button>}
+      {step === 'cloud' && <Button variant="ghost" className="self-start rounded-full" onClick={() => setStep('device')}><ArrowLeft data-icon="inline-start" />{t('Back')}</Button>}
     </DialogContent>
   </Dialog>
 }

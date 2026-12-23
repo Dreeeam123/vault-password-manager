@@ -1,4 +1,5 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, KeyRound } from 'lucide-react'
@@ -22,12 +23,12 @@ export function CopyButton({ value, label, timeout = 30, inInput = false, passwo
   useEffect(() => { alive.current = true; return () => { alive.current = false; clearTimeout(reset.current) } }, [])
   const Control = inInput ? InputGroupButton : Button
   const Icon = copied ? Check : password ? KeyRound : Copy
-  const accessibleLabel = `Copy ${label}${context ? ` for ${context}` : ''}`
+  const accessibleLabel = t('Copy {label}{p1}', { label, p1: context ? ` for ${context}` : '' })
   return <Control type="button" variant={inInput || compact ? 'ghost' : 'outline'} size={inInput || compact ? 'icon-sm' : 'sm'} className={className} disabled={!value} title={accessibleLabel} aria-label={copied ? `${label} copied` : accessibleLabel} onClick={async () => {
     const success = await copySecret(value, timeout)
     if (!success || !alive.current) return
     setCopied(true)
     clearTimeout(reset.current)
     reset.current = setTimeout(() => setCopied(false), 2000)
-  }}><Icon key={copied ? 'done' : 'idle'} data-icon="inline-start" className={copied ? 'icon-pop text-primary' : undefined} />{!inInput && <span className={compact ? 'sr-only' : undefined} aria-live="polite">{copied ? 'Copied' : label}</span>}</Control>
+  }}><Icon key={copied ? 'done' : 'idle'} data-icon="inline-start" className={copied ? 'icon-pop text-primary' : undefined} />{!inInput && <span className={compact ? 'sr-only' : undefined} aria-live="polite">{copied ? t('Copied') : label}</span>}</Control>
 }

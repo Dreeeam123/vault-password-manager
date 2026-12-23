@@ -1,4 +1,5 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 import { useId, useState } from 'react'
 import { Plus, X } from 'lucide-react'
@@ -32,13 +33,13 @@ export function TagInput({ id, value, suggestions, onChange, disabled }: { id: s
     <div className={cn('tag-field', focused && 'tag-field-focused', disabled && 'opacity-50')} onClick={() => document.getElementById(id)?.focus()}>
       {value.map(tag => <span key={tag} className="tag-chip tag-chip-removable">
         <span className="truncate">{tag}</span>
-        <button type="button" aria-label={`Remove tag ${tag}`} disabled={disabled} className="tag-chip-remove" onClick={event => { event.stopPropagation(); remove(tag) }}><X className="size-3" /></button>
+        <button type="button" aria-label={t('Remove tag {tag}', { tag })} disabled={disabled} className="tag-chip-remove" onClick={event => { event.stopPropagation(); remove(tag) }}><X className="size-3" /></button>
       </span>)}
       <input
         id={id}
         value={draft}
         disabled={disabled || full}
-        placeholder={value.length ? (full ? 'Tag limit reached' : 'Add another…') : 'e.g. banking, shared, 2fa'}
+        placeholder={value.length ? (full ? t('Tag limit reached') : t('Add another…')) : 'e.g. banking, shared, 2fa'}
         maxLength={MAX_LENGTH}
         autoComplete="off"
         autoCapitalize="off"
@@ -60,8 +61,8 @@ export function TagInput({ id, value, suggestions, onChange, disabled }: { id: s
         }}
       />
     </div>
-    <p id={`${id}-hint`} className="text-sm text-muted-foreground">Press Enter or type a comma to add a tag.</p>
-    {focused && matches.length > 0 && <ul id={listId} aria-label="Existing tags" className="flex flex-wrap gap-2">
+    <p id={`${id}-hint`} className="text-sm text-muted-foreground">{t('Press Enter or type a comma to add a tag.')}</p>
+    {focused && matches.length > 0 && <ul id={listId} aria-label={t('Existing tags')} className="flex flex-wrap gap-2">
       {matches.map(tag => <li key={tag}>
         <button type="button" className="tag-chip tag-chip-suggest" onMouseDown={event => event.preventDefault()} onClick={() => add(tag)}><Plus className="size-3" />{tag}</button>
       </li>)}

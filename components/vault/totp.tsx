@@ -1,4 +1,5 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { groupCode, nextTotpCode, parseTotp, secondsLeft, totpCode } from '@/lib/totp'
@@ -29,7 +30,7 @@ export function useTotp(setupKey: string | undefined) {
 
 /** "Next 123 456", small and muted, so nobody types a code that is about to expire. */
 export function NextCode({ code, className }: { code: string; className?: string }) {
-  return <span className={cn('whitespace-nowrap font-mono text-xs tabular-nums', className)} aria-label={`Next code ${code}`}><span className="font-sans">Next</span> {code}</span>
+  return <span className={cn('whitespace-nowrap font-mono text-xs tabular-nums', className)} aria-label={t('Next code {code}', { code })}><span className="font-sans">{t('Next@@code')}</span> {code}</span>
 }
 
 const WAVELENGTH = 14
@@ -89,7 +90,7 @@ export function WaveCountdown({ left, period, className }: { left: number; perio
     wave.current!.style.transform = ''
   }, [moving, left, period])
   const low = left <= 5
-  return <span className={cn('wave-countdown', className)} data-low={low || undefined} role="timer" aria-label={`Changes in ${left} seconds`}>
+  return <span className={cn('wave-countdown', className)} data-low={low || undefined} role="timer" aria-label={t('Changes in {left} seconds', { left })}>
     <span className="wave-countdown-track" aria-hidden="true" />
     <span ref={clip} className="wave-countdown-clip" aria-hidden="true"><span ref={inner} className="wave-countdown-inner">
       <svg ref={wave} width={WAVE_WIDTH + WAVELENGTH} height="14" viewBox={`0 0 ${WAVE_WIDTH + WAVELENGTH} 14`}><path d={WAVE_PATH} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -101,7 +102,7 @@ export function WaveCountdown({ left, period, className }: { left: number; perio
 export function CountdownRing({ left, period, size = 34, className }: { left: number; period: number; size?: number; className?: string }) {
   const r = size / 2 - 3, c = 2 * Math.PI * r
   const low = left <= 5
-  return <span className={cn('relative inline-flex shrink-0 items-center justify-center', className)} style={{ width: size, height: size }} role="timer" aria-label={`Changes in ${left} seconds`}>
+  return <span className={cn('relative inline-flex shrink-0 items-center justify-center', className)} style={{ width: size, height: size }} role="timer" aria-label={t('Changes in {left} seconds', { left })}>
     <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90" aria-hidden="true">
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="currentColor" strokeOpacity=".16" strokeWidth="3" />
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={low ? 'var(--destructive)' : 'var(--primary)'} strokeWidth="3" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - left / period)} className="transition-[stroke-dashoffset] duration-1000 ease-linear" />

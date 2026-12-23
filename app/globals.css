@@ -628,3 +628,10 @@ button[aria-pressed='true'] > .layout-preview { border: 1.5px solid var(--primar
   -webkit-app-region: drag; app-region: drag;
 }
 @media (min-width: 1024px) { .app-header { padding-top: 0; } }
+
+/* PIN unlock in short windows (a desktop window, a phone in landscape): the two links share one row. */
+@media (max-height: 680px) { .pin-links > div { flex-direction: row; justify-content: center; column-gap: 1.25rem; } }
+@media (max-height: 620px) { .pin-key { width: 7.4dvh; height: 7.4dvh; } }
+
+/* Long German words (Wiederherstellungsphrase) break with a hyphen instead of running off the screen. */
+:lang(de) :is(h1, h2, h3) { hyphens: auto; overflow-wrap: break-word; }

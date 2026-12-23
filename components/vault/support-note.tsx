@@ -1,4 +1,5 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 import { useEffect, useState } from 'react'
 import { Coffee, X } from 'lucide-react'
@@ -37,15 +38,15 @@ export function SupportNote({ unlock, enabled }: { unlock: number; enabled: bool
     <div className="flex items-start gap-3">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground" aria-hidden="true"><Coffee className="size-5" /></span>
       <div className="min-w-0 flex-1">
-        <h2 id="support-note-title" className="font-semibold">{note.stage === 'frequent' ? 'Thanks for using VAULT' : 'Still here, still free'}</h2>
+        <h2 id="support-note-title" className="font-semibold">{note.stage === 'frequent' ? t('Thanks for using VAULT') : t('Still here, still free')}</h2>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{supportText(note.stage, note.unlocks)}</p>
       </div>
-      <Button variant="ghost" size="icon-sm" className="-mr-1 -mt-1 rounded-full" aria-label="Later" onClick={() => answer('later')}><X /></Button>
+      <Button variant="ghost" size="icon-sm" className="-mr-1 -mt-1 rounded-full" aria-label={t('Later')} onClick={() => answer('later')}><X /></Button>
     </div>
     <div className="mt-4 flex flex-wrap items-center gap-2">
-      <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" onClick={() => answer('support')} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm">Support VAULT</a>
-      <Button variant="ghost" className="h-10 rounded-full" onClick={() => answer('later')}>Later</Button>
-      <Button variant="ghost" className="h-10 rounded-full text-muted-foreground" onClick={() => answer('never')}>No thanks</Button>
+      <a href={SUPPORT_URL} target="_blank" rel="noopener noreferrer" onClick={() => answer('support')} className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground shadow-sm">{t('Support VAULT')}</a>
+      <Button variant="ghost" className="h-10 rounded-full" onClick={() => answer('later')}>{t('Later')}</Button>
+      <Button variant="ghost" className="h-10 rounded-full text-muted-foreground" onClick={() => answer('never')}>{t('No thanks')}</Button>
     </div>
   </aside>
 }

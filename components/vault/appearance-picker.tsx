@@ -1,4 +1,5 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { APPEARANCES, type Appearance } from '@/lib/types'
@@ -27,11 +28,11 @@ function Swatch({ appearance, mode }: { appearance: Appearance; mode: 'dark' | '
 export function AppearancePicker({ value, onChange }: { value: Appearance; onChange: (value: Appearance) => void }) {
   const native = Capacitor.getPlatform() === 'android'
   return <div className="mt-6 flex flex-col gap-4 border-t border-border pt-5">
-    <div><h3 className="text-sm font-medium">Theme</h3><p className="mt-1 text-sm text-muted-foreground">Each theme has a light and a dark variant. {native ? 'Your home screen icon changes with it.' : 'Saved inside your encrypted vault.'}</p></div>
-    <ToggleGroup className="appearance-options" value={[value]} onValueChange={values => { if (values[0]) onChange(values[0] as Appearance) }} aria-label="Theme">
-      {APPEARANCES.map(appearance => <ToggleGroupItem className="appearance-option" key={appearance} value={appearance} aria-label={`${APPEARANCE_INFO[appearance].title} theme`}>
+    <div><h3 className="text-sm font-medium">{t('Theme')}</h3><p className="mt-1 text-sm text-muted-foreground">{t('Each theme has a light and a dark variant.')}{' '}{native ? t('Your home screen icon changes with it.') : t('Saved inside your encrypted vault.')}</p></div>
+    <ToggleGroup className="appearance-options" value={[value]} onValueChange={values => { if (values[0]) onChange(values[0] as Appearance) }} aria-label={t('Theme')}>
+      {APPEARANCES.map(appearance => <ToggleGroupItem className="appearance-option" key={appearance} value={appearance} aria-label={`${t(APPEARANCE_INFO[appearance].title)} theme`}>
         <span className="appearance-preview" aria-hidden="true"><Swatch appearance={appearance} mode="dark" /><Swatch appearance={appearance} mode="light" /></span>
-        <span className="flex items-start gap-2.5 px-1"><img src={appIconPreview(appearance)} alt="" width={28} height={28} className="mt-0.5 size-7 shrink-0 rounded-[8px] shadow-sm" /><span className="flex flex-col gap-0.5"><span className="text-sm font-medium text-foreground">{APPEARANCE_INFO[appearance].title}</span><span className="text-xs leading-relaxed text-muted-foreground">{APPEARANCE_INFO[appearance].description}</span></span></span>
+        <span className="flex items-start gap-2.5 px-1"><img src={appIconPreview(appearance)} alt="" width={28} height={28} className="mt-0.5 size-7 shrink-0 rounded-[8px] shadow-sm" /><span className="flex flex-col gap-0.5"><span className="text-sm font-medium text-foreground">{t(APPEARANCE_INFO[appearance].title)}</span><span className="text-xs leading-relaxed text-muted-foreground">{t(APPEARANCE_INFO[appearance].description)}</span></span></span>
       </ToggleGroupItem>)}
     </ToggleGroup>
   </div>

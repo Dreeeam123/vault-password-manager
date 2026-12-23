@@ -1,4 +1,5 @@
 'use client'
+import { t } from '@/lib/i18n'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { parseImportBackup } from '@/lib/transfer'
@@ -51,49 +52,49 @@ export function ImportDialog({ open, onClose, vault }: { open: boolean; onClose:
   return <Dialog open={open} onOpenChange={value => { if (!value && !vault.busy && !reading) onClose() }}>
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Restore a backup</DialogTitle>
-        <DialogDescription>Choose a .vault backup. Password protection is detected automatically. Text exports cannot be imported.</DialogDescription>
+        <DialogTitle>{t('Restore a backup')}</DialogTitle>
+        <DialogDescription>{t('Choose a .vault backup. Password protection is detected automatically. Text exports cannot be imported.')}</DialogDescription>
       </DialogHeader>
       <form className="flex flex-col gap-5" onSubmit={async event => {
         event.preventDefault(); setError('')
         if (!file || reading || vault.busy) return
-        if (vault.hasVault && confirmation !== 'REPLACE') { setError('Type REPLACE to confirm.'); return }
-        if (unprotected && password !== repeatPassword) { setError('New passwords do not match.'); return }
-        try { await vault.restore(file.text, password); setPassword(''); setRepeatPassword(''); toast.success('Backup restored. This device’s vault is encrypted.'); onClose() }
+        if (vault.hasVault && confirmation !== 'REPLACE') { setError(t('Type REPLACE to confirm.')); return }
+        if (unprotected && password !== repeatPassword) { setError(t('New passwords do not match.')); return }
+        try { await vault.restore(file.text, password); setPassword(''); setRepeatPassword(''); toast.success(t('Backup restored. This device’s vault is encrypted.')); onClose() }
         catch (error) { setPassword(''); setError(messageOf(error)) }
       }}>
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor="backup-file">Backup file</FieldLabel>
+            <FieldLabel htmlFor="backup-file">{t('Backup file')}</FieldLabel>
             {android
-              ? <Button id="backup-file" type="button" variant="outline" disabled={reading || vault.busy} onClick={() => void choose(chooseAndroidBackup)}><FolderOpen data-icon="inline-start" />{reading ? 'Reading backup…' : file ? 'Choose another file' : 'Choose backup file'}</Button>
+              ? <Button id="backup-file" type="button" variant="outline" disabled={reading || vault.busy} onClick={() => void choose(chooseAndroidBackup)}><FolderOpen data-icon="inline-start" />{reading ? t('Reading backup…') : file ? t('Choose another file') : t('Choose backup file')}</Button>
               : <Input id="backup-file" type="file" disabled={reading || vault.busy} onClick={event => { event.currentTarget.value = ''; releasePicker(); pickerHold.current = vault.pauseLock(); event.currentTarget.addEventListener('cancel', releasePicker, { once: true }) }} onChange={event => {
                 releasePicker()
                 const selected = event.target.files?.[0]
                 if (selected) void choose(() => readBrowserBackup(selected))
               }} />}
-            <p className="text-sm leading-relaxed text-muted-foreground">Look in Downloads or the folder where you saved your .vault file. Files are checked by content, not their extension.</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{t('Look in Downloads or the folder where you saved your .vault file. Files are checked by content, not their extension.')}</p>
           </Field>
           {file && <>
             <div role="status" className="flex items-center gap-3 rounded-xl border border-border bg-secondary p-4 text-foreground">
               <FileCheck2 className="size-5 shrink-0 text-primary" />
-              <div className="min-w-0"><p className="truncate text-sm font-medium">{file.name}</p><p className="text-sm text-muted-foreground">{unprotected ? 'Unprotected backup' : pin ? 'Protected with a PIN' : 'Password-protected backup'} · {Math.max(1, Math.ceil(file.size / 1024))} KB</p></div>
+              <div className="min-w-0"><p className="truncate text-sm font-medium">{file.name}</p><p className="text-sm text-muted-foreground">{unprotected ? t('Unprotected backup') : pin ? t('Protected with a PIN') : t('Password-protected backup')} · {Math.max(1, Math.ceil(file.size / 1024))} {t('KB')}</p></div>
             </div>
             <Field>
-              <FieldLabel htmlFor="backup-password">{unprotected ? 'New master password for this device' : pin ? 'The PIN for this backup' : 'The master password for this backup'}</FieldLabel>
+              <FieldLabel htmlFor="backup-password">{unprotected ? t('New master password for this device') : pin ? t('The PIN for this backup') : t('The master password for this backup')}</FieldLabel>
               {pin
                 ? <PinInput id="backup-password" value={password} onChange={setPassword} disabled={vault.busy} />
-                : <PasswordInput id="backup-password" value={password} onChange={event => setPassword(event.target.value)} required autoComplete="off" minLength={unprotected ? 12 : undefined} maxLength={1024} disabled={vault.busy} placeholder={unprotected ? 'At least 12 characters' : 'The password used for this backup'} />}
-              <p className="text-sm leading-relaxed text-muted-foreground">{unprotected ? 'No old password is needed. Choose a new one to encrypt the restored vault on this device. The exported file stays unprotected.' : `The one you used when you exported it.${hasRecovery(envelope) ? '' : ' This backup has no recovery phrase.'}`}</p>
-              {hasRecovery(envelope) && (!vault.hasVault || confirmation === 'REPLACE') && <button type="button" className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setRecovering(true)}>Use the recovery phrase instead</button>}
+                : <PasswordInput id="backup-password" value={password} onChange={event => setPassword(event.target.value)} required autoComplete="off" minLength={unprotected ? 12 : undefined} maxLength={1024} disabled={vault.busy} placeholder={unprotected ? t('At least 12 characters') : t('The password used for this backup')} />}
+              <p className="text-sm leading-relaxed text-muted-foreground">{unprotected ? t('No old password is needed. Choose a new one to encrypt the restored vault on this device. The exported file stays unprotected.') : t('The one you used when you exported it.{p0}', { p0: hasRecovery(envelope) ? '' : t(' This backup has no recovery phrase.') })}</p>
+              {hasRecovery(envelope) && (!vault.hasVault || confirmation === 'REPLACE') && <button type="button" className="self-start text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => setRecovering(true)}>{t('Use the recovery phrase instead')}</button>}
             </Field>
-            {unprotected && <Field><FieldLabel htmlFor="repeat-backup-password">Confirm new master password</FieldLabel><PasswordInput id="repeat-backup-password" value={repeatPassword} onChange={event => setRepeatPassword(event.target.value)} required autoComplete="off" maxLength={1024} disabled={vault.busy} /></Field>}
-            {vault.hasVault && <Field><FieldLabel htmlFor="replace">Type REPLACE to overwrite this device&apos;s vault</FieldLabel><Input id="replace" value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" required disabled={vault.busy} /><p className="text-sm text-muted-foreground">All current entries and settings will be replaced. Export a backup first.</p></Field>}
+            {unprotected && <Field><FieldLabel htmlFor="repeat-backup-password">{t('Confirm new master password')}</FieldLabel><PasswordInput id="repeat-backup-password" value={repeatPassword} onChange={event => setRepeatPassword(event.target.value)} required autoComplete="off" maxLength={1024} disabled={vault.busy} /></Field>}
+            {vault.hasVault && <Field><FieldLabel htmlFor="replace">{t('Type REPLACE to overwrite this device\'s vault')}</FieldLabel><Input id="replace" value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="off" required disabled={vault.busy} /><p className="text-sm text-muted-foreground">{t('All current entries and settings will be replaced. Export a backup first.')}</p></Field>}
           </>}
         </FieldGroup>
         {error && <Alert><AlertDescription role="alert">{error}</AlertDescription></Alert>}
-        <Button type="submit" disabled={vault.busy || reading || !file || !password || (unprotected && (password.length < 12 || password !== repeatPassword)) || (vault.hasVault && confirmation !== 'REPLACE')}><Upload data-icon="inline-start" />{vault.busy ? 'Restoring securely…' : 'Restore & unlock'}</Button>
-        <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><LockKeyhole className="mt-0.5 size-4 shrink-0" />{unprotected ? 'This file contains readable passwords. Keep it private and delete unnecessary copies after restoring.' : 'Encrypted backups need the master password from the time of export. Your vault stays encrypted on this device.'}</p>
+        <Button type="submit" disabled={vault.busy || reading || !file || !password || (unprotected && (password.length < 12 || password !== repeatPassword)) || (vault.hasVault && confirmation !== 'REPLACE')}><Upload data-icon="inline-start" />{vault.busy ? t('Restoring securely…') : t('Restore & unlock')}</Button>
+        <p className="flex items-start gap-2 text-sm leading-relaxed text-muted-foreground"><LockKeyhole className="mt-0.5 size-4 shrink-0" />{unprotected ? t('This file contains readable passwords. Keep it private and delete unnecessary copies after restoring.') : t('Encrypted backups need the master password from the time of export. Your vault stays encrypted on this device.')}</p>
       </form>
       {recovering && file && <RecoverDialog vault={vault} backupText={file.text} onClose={() => { setRecovering(false); if (vault.data) onClose() }} />}
     </DialogContent>
